@@ -17,7 +17,7 @@ A repo you can build on for 14 more days: Python env with CUDA, project skeleton
 - `THIRD_PARTY_NOTICES.md` started; `LICENSE` added.
 
 ## Files to create
-`pyproject.toml`, `uv.lock`, `.python-version` (3.11), `Makefile`, `.gitignore` (data/, *.wav, *.mp3, *.pt, *.onnx, .env, node_modules), `.env.example`, `src/tartal/__init__.py`, `src/tartal/cli.py` (Typer, `tartal --version`), `src/tartal/schema/*.py` (pydantic models from 01-interfaces, can be partial), `tests/unit/test_schema.py`, `.github/workflows/ci.yml` (uv sync, ruff, pytest, CPU only), `scripts/smoke_models.py`, `scripts/fetch_weights.py`, `THIRD_PARTY_NOTICES.md`, `LICENSE`, `README.md`.
+`pyproject.toml`, `uv.lock`, `.python-version` (3.11), `Makefile`, `.gitignore` (data/, *.wav, *.mp3, *.pt, *.onnx, .env, node_modules; do **not** ignore `results/` or `docs/progress/`), `.env.example`, `src/tartal/__init__.py`, `src/tartal/cli.py` (Typer, `tartal --version`), `src/tartal/schema/*.py` (pydantic models from 01-interfaces, can be partial), `tests/unit/test_schema.py`, `.github/workflows/ci.yml` (uv sync, ruff, pytest, CPU only), `scripts/smoke_models.py`, `scripts/fetch_weights.py`, `THIRD_PARTY_NOTICES.md`, `LICENSE`, `README.md`.
 
 ## Steps
 1. Machine: install WSL2 Ubuntu, NVIDIA driver on Windows, CUDA works inside WSL (`nvidia-smi` in WSL). Clone repo into `~/tartal` in WSL. Note VRAM in the brief's open questions.
@@ -39,7 +39,7 @@ A repo you can build on for 14 more days: Python env with CUDA, project skeleton
 ## Tests / done when
 - [ ] `nvidia-smi` works in WSL; VRAM recorded.
 - [ ] `make test` green locally and in CI.
-- [ ] Smoke script runs all 5 models on 3 songs; timings and VRAM pasted into `docs/plan/notes/day01-smoke.md`.
+- [ ] Smoke script runs all 5 models on 3 songs; timings and VRAM pasted into `results/01-setup/smoke.md`.
 - [ ] Golden clip committed; manifest has 20 songs (or a list of what is missing).
 - [ ] Four emails sent and recruitment post out.
 
@@ -60,3 +60,11 @@ from 00 §5, pydantic schema models from 01-interfaces, Makefile targets, CPU-on
 a model smoke script for the 5 pretrained models that prints time and peak VRAM, and THIRD_PARTY_NOTICES.md.
 Never install madmom. Mark GPU/slow tests so CI skips them. Show me the plan before writing files.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/01-setup/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

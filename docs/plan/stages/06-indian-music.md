@@ -45,7 +45,7 @@ Hooks: `listen/pipeline.py` calls these when `indian_mode` is `auto` (triggered 
 - [ ] Sa-capo picks capo 2 for Sa = F# (E string + 2), capo 0 for Sa = D or A.
 - [ ] Drone regions appear on a bhajan/classical track and not on a Western pop track.
 - [ ] Glides in the tab are on one string (metric "% glides as slides" works on the golden data).
-- [ ] 5 Indian songs arranged at levels 1 and 3; notes on each in `docs/plan/notes/day06-indian.md` (what sounds right, what does not).
+- [ ] 5 Indian songs arranged at levels 1 and 3; notes on each in `results/06-indian-music/listening-notes.md` (what sounds right, what does not).
 - [ ] Sa error on the 2 Saraga tracks recorded.
 
 ## Licence notes
@@ -63,3 +63,11 @@ as a prior in capo search, drone mode from low chord confidence, raga pitch-clas
 f0 segmentation into notes + slide/vibrato/bend/grace, and tala regrouping. Write synthetic-f0 tests first.
 Saraga data stays in data/saraga and must never be committed or copied into Docker.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/06-indian-music/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

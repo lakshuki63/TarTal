@@ -45,3 +45,11 @@ level slider, hand panel, calibration with a TS port of the fret formula tested 
 and a chat box placeholder. Timebox alphaTab bundling problems to 1 hour; fallback is an iframe of
 tools/viewer. Add one Playwright smoke test.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/10-frontend/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

@@ -36,3 +36,11 @@ Read CLAUDE.md and docs/plan/stages/13-pilot-study.md. Plan eval/study.py: load 
 from data/study, compute medians/IQR, Wilcoxon signed-rank with effect sizes, Kendall's tau for level order,
 recognition rates, and make the figures. No raw responses in git. Then help me draft paper/sections/study.tex.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/13-pilot-study/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

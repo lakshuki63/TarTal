@@ -58,3 +58,11 @@ hand model from day 3, vectorised Viterbi with Fitts move cost as transition, Ta
 renderer plus tools/viewer/index.html using a pinned alphaTab version. Before writing the renderer, check the
 alphaTex syntax for that version in the docs and record it in a comment. Include a brute-force Viterbi test.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/04-arranger-v1/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

@@ -94,3 +94,11 @@ Plan the tab LM: tokenizer shared with scoring, DadaGP conversion to one guitar 
 decoder-only Transformer in plain PyTorch, mixed-precision training with resume, a Kaggle notebook,
 ONNX export with a parity test, and LMScorer. Never commit dataset files or weights.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/07a-eval-metrics/`, `results/07b-tab-lm/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

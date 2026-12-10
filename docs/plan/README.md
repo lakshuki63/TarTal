@@ -13,15 +13,23 @@ The brief is the source of truth for scope, models, licences and the 15-day plan
 | [02-risks-and-licences.md](02-risks-and-licences.md) | Licence register (what may ship in production), schedule risks, cut order, decision points |
 | [stages/](stages/) | One spec per day: goal, inputs/outputs, files, steps, tests, licence notes, risks, cuts, and a kickoff prompt |
 | [../../CLAUDE.md](../../CLAUDE.md) | Short repo memory for Claude Code: commands, conventions, gotchas |
+| [../../.claude/commands/](../../.claude/commands/) | `/start-task <stage>`, `/finish-task`, `/status` slash commands |
+| [../progress/](../progress/README.md) | Project memory: CONTEXT (current state), TASKS (tracker), DONE (in-depth log), DECISIONS, BLOCKERS |
+| [../../results/](../../results/README.md) | One committed folder per stage for summaries, metrics and figures |
 
 ## How to run a stage in Claude Code
 
-1. `git switch main && git pull && git switch -c <branch from the stage spec>`
-2. `claude -n <stage-name>` and switch to plan mode (Shift+Tab twice).
-3. Paste the stage's **Kickoff prompt**. It tells Claude to read this file, `01-interfaces.md` and the stage spec.
-4. Review the plan. Push back on anything that changes an interface in `01-interfaces.md` without updating that file in the same branch.
-5. Let it build. Done means every box in **Done when** is ticked and `make test` passes.
-6. Merge to `main` only when tests pass. `/clear` before unrelated work.
+Two custom slash commands in `.claude/commands/` run the routine for you.
+
+1. Make sure the last stage's branch is merged on GitHub (or this is day 1).
+2. Open a terminal in the repo and start a **new** session named after the stage: `claude -n setup` (names are in the table below and in `start-task.md`).
+3. Run `/start-task 1` (use `7a`/`7b` and `11a`/`11b` for the split days). It checks the session and working tree are clean, pulls `main`, creates the stage branch, reads `CLAUDE.md`, `docs/progress/` (current context, tracker, blockers, decisions, last done entries), `01-interfaces.md`, the licence register and the stage spec, warns if an earlier stage it depends on is not done, then shows a plan and **stops**.
+4. Review the plan. For the core stages (2 to 11) press Shift+Tab until it shows plan mode and refine the plan there; leave plan mode when you are happy. For stages 1 and 12 to 15 the plan from `/start-task` is usually enough. Then say "go".
+5. Build. Keep `make test` green as you go.
+6. Run `/finish-task`. It runs lint and tests, walks the spec's **Done when** list, writes `results/<stage>/summary.md`, updates `docs/progress/` (ticks TASKS, appends an in-depth DONE entry, rewrites CONTEXT for the next session, logs decisions and blockers), refuses to commit audio, weights, `data/` or research-only packages, commits and pushes the branch to `origin`, and prints the PR link. It never merges.
+7. Open the pull request from that link (the template has a checklist), review code **and** the progress docs, merge it yourself. Next stage: new session again.
+
+Any time: `/status` shows what is done, what is open, your outside-world tasks and blockers, and what to do next. It changes nothing.
 
 If a stage changes a contract, update `01-interfaces.md` in that same branch, so the next session sees the new contract.
 

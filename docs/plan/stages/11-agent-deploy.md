@@ -32,7 +32,7 @@ practice_plan{ "days": 1-30 }                                -> plan built from 
 
 ### Done when
 - [ ] Fake-LLM tests: "easier chorus" → `regenerate(sections=[chorus ids], level=current−1)`; "no capo" → `capo=0`; "why is bar 12 hard" → `explain_shape(12)`.
-- [ ] Live test with the hosted model on 5 phrasings each; log success rate in `docs/plan/notes/day11-agent.md`.
+- [ ] Live test with the hosted model on 5 phrasings each; log success rate in `results/11a-agent/agent-eval.md`.
 - [ ] Out-of-range requests ("level 9") are clamped and explained.
 
 ---
@@ -74,3 +74,11 @@ and tests with a fake LLM. The LLM must never write tab notes.
 Plan the deployment of the compose stack to <host>, with HTTPS, secrets from the host, weights in a volume,
 TARTAL_USE_LM=false by default, and a live smoke test. Update README.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/11a-agent/`, `results/11b-deploy/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

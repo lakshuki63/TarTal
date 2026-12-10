@@ -73,3 +73,11 @@ frets in inputs are relative to capo and every mm calculation uses abs fret = ca
 Write the tests listed under "Done when" first (TDD), then implement geometry, fingering, rules, costs,
 Fitts move cost and the shape library, plus configs/levels.yaml and configs/guitars.yaml.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/03-hand-model/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

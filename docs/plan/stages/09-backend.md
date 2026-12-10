@@ -42,3 +42,11 @@ audio-hash cache, progress in Redis, per-job timeout, deletion of audio after Li
 readable error codes, JSON logs, and a CI test that fails if research-only components are in the prod
 environment. Mock Listen in API tests so CI runs on CPU without weights.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/09-backend/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

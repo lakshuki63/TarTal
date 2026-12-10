@@ -30,7 +30,7 @@ One function, `listen(path) -> LeadSheet`, that writes `leadsheet.json` (schema 
 - [ ] `tartal listen tests/fixtures/golden.wav` writes a valid lead sheet (schema validation passes).
 - [ ] Second run is a cache hit and takes < 2 s.
 - [ ] Unit tests: slot quantisation with tempo drift; chord-span merging; note segmentation on a synthetic f0 (sine sweep + steps); sha stability.
-- [ ] Runs on 3 real songs; per-step timings noted in `docs/plan/notes/day02.md`.
+- [ ] Runs on 3 real songs; per-step timings noted in `results/02-listen-pipeline/timings.md`.
 - [ ] Golden lead sheet committed as `tests/golden/golden.leadsheet.json`; golden test compares with tolerances (melody notes ±1 slot, same pitches).
 
 ## Licence notes
@@ -49,3 +49,11 @@ by audio sha256 and model version, GPU memory freed between models, progress cal
 backend. Use Beat This! with dbn=False. Write unit tests with synthetic signals first, then a golden test on
 tests/fixtures/golden.wav. Keep Indian-specific logic out (day 6) but keep raw f0 cached for it.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/02-listen-pipeline/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

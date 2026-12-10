@@ -47,3 +47,11 @@ Plan per-phrase k-best Viterbi with boundary-state carry-over, optional LM re-ra
 the three baselines (chords only, naive transcribe-then-tab, frets-not-mm), and ablation flags on the CLI.
 Include a brute-force k-best test. All systems must output valid Tab IR for the metrics.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/08-rerank-baselines/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

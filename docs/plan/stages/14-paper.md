@@ -20,7 +20,7 @@ A complete draft in ISMIR format (6 pages + references): method, experiments and
 
 ## Steps
 1. Method from your notes; one figure: the pipeline diagram; one: mm vs fret span illustration.
-2. Experiments from `paper/tables` and figures; every number traceable to `results/benchmark.parquet` (`\input` generated tables, do not retype numbers).
+2. Experiments from `paper/tables` and figures; every number traceable to `data/results/benchmark.parquet` (`\input` generated tables, do not retype numbers).
 3. Claims checklist: each of the 4 contributions has a result that supports it; if the LM was cut, contribution 2 becomes "difficulty-controllable arranger" and the LM moves to future work.
 4. Related work from the companion research plan's references; verify each citation (title, venue, year) before adding to `refs.bib`.
 5. Copyright: no full tabs of film songs; musical examples from the golden clip; describe songs by category (e.g. "Hindi film ballad, 2010s"), not by title, unless short title lists are OK with your adviser.
@@ -37,8 +37,16 @@ A complete draft in ISMIR format (6 pages + references): method, experiments and
 
 ## Kickoff prompt
 ```
-Read CLAUDE.md, docs/plan/stages/14-paper.md, the brief's novelty section, docs/plan/notes/day12-results.md
+Read CLAUDE.md, docs/plan/stages/14-paper.md, the brief's novelty section, results/12-benchmark/summary.md
 and the pilot draft. Help me draft the ISMIR-format paper section by section, starting with Method and
 Experiments. Tables and numbers must be \input from generated files. Flag any claim that the results do not
 support, and keep the Song2Guitar overlap explicit.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/14-paper/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

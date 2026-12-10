@@ -24,3 +24,11 @@ Read CLAUDE.md and docs/plan/stages/15-ship.md. Help me prepare release v0.1.0: 
 quick start and licences, CITATION.cff, changelog, final licence-guard and CI checks, and an arXiv-ready
 source bundle of paper/ (check for missing files and absolute paths). Do not attach any weights or data.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/15-ship/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.

@@ -79,7 +79,8 @@ TarTal/
 ├─ docker/         api.Dockerfile  worker.Dockerfile  compose.yaml
 ├─ kaggle/         train_tab_lm.ipynb, benchmark.ipynb
 ├─ paper/          LaTeX (ISMIR template), figures/
-├─ data/           (gitignored) songs/ cache/ dadagp/ saraga/ results/
+├─ results/        committed per-stage results: summaries, small CSVs, figures (see results/README.md)
+├─ data/           (gitignored) songs/ cache/ dadagp/ saraga/ results/ (raw)
 └─ docs/plan/      this package
 ```
 

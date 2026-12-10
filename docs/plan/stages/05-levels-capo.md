@@ -15,7 +15,7 @@ def search_capo(ls, profile, level, options) -> tuple[int, TabIR, dict[int, floa
 ```
 
 ## Files to create
-`src/tartal/arrange/{textures,capo}.py`, update `candidates.py`, `arranger.py`, `configs/levels.yaml` (all 5), tests, `docs/plan/notes/day05-playtest.md`.
+`src/tartal/arrange/{textures,capo}.py`, update `candidates.py`, `arranger.py`, `configs/levels.yaml` (all 5), tests, `results/05-levels-capo/playtest.md`.
 
 ## Steps
 1. **Textures** (from the brief's table):
@@ -52,3 +52,11 @@ chord-voicing candidates for levels 3+, capo search over 0–7 with per-capo cos
 difficulty score in eval/difficulty.py. Add monotonicity tests across levels. Keep arrange time
 under 2 s per capo for a 4-minute song; profile before optimising.
 ```
+
+
+## Record when finishing (`/finish-task` does this)
+- Results folder: `results/05-levels-capo/` with `summary.md` (what was run, numbers, what looked wrong) plus any small CSV/PNG/log named in **Done when**. No audio, weights or copyrighted tabs.
+- `docs/progress/TASKS.md`: tick this stage's items.
+- `docs/progress/DONE.md`: in-depth entry (what was built, files, tests, results, deviations from this spec, PR link).
+- `docs/progress/CONTEXT.md`: update the module map, interfaces, how to run, gotchas, and "notes for the next stage".
+- `docs/progress/DECISIONS.md` / `BLOCKERS.md`: any decision made or anything waiting on someone.
