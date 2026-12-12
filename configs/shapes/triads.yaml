@@ -1,0 +1,14 @@
+# Three-note triads on strings 1-3 and 2-4 (all inversions), in open form; movable.
+shapes:
+  - {name: triad_top_maj_r1, quality: maj, root_string: 1, frets: [0, 0, 1, x, x, x], movable: true}
+  - {name: triad_top_maj_r2, quality: maj, root_string: 2, frets: [0, 1, 0, x, x, x], movable: true}
+  - {name: triad_top_maj_r3, quality: maj, root_string: 3, frets: [0, 2, 2, x, x, x], movable: true}
+  - {name: triad_top_min_r1, quality: min, root_string: 1, frets: [0, 0, 0, x, x, x], movable: true}
+  - {name: triad_top_min_r2, quality: min, root_string: 2, frets: [0, 2, 1, x, x, x], movable: true}
+  - {name: triad_top_min_r3, quality: min, root_string: 3, frets: [0, 1, 2, x, x, x], movable: true}
+  - {name: triad_mid_maj_r4, quality: maj, root_string: 4, frets: [x, 0, 1, 2, x, x], movable: true}
+  - {name: triad_mid_maj_r2, quality: maj, root_string: 2, frets: [x, 1, 0, 2, x, x], movable: true}
+  - {name: triad_mid_maj_r3, quality: maj, root_string: 3, frets: [x, 0, 0, 0, x, x], movable: true}
+  - {name: triad_mid_min_r4, quality: min, root_string: 4, frets: [x, 0, 0, 2, x, x], movable: true}
+  - {name: triad_mid_min_r2, quality: min, root_string: 2, frets: [x, 1, 0, 1, x, x], movable: true}
+  - {name: triad_mid_min_r3, quality: min, root_string: 3, frets: [x, 0, 1, 1, x, x], movable: true}

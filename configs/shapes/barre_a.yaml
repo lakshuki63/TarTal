@@ -1,0 +1,7 @@
+# A-shape barre chords in open form (shift 0 = open A chord). Root on string 5.
+shapes:
+  - {name: A_shape_maj,  quality: maj,  root_string: 5, frets: [0, 2, 2, 2, 0, x], movable: true}
+  - {name: A_shape_min,  quality: min,  root_string: 5, frets: [0, 1, 2, 2, 0, x], movable: true}
+  - {name: A_shape_7,    quality: "7",  root_string: 5, frets: [0, 2, 0, 2, 0, x], movable: true}
+  - {name: A_shape_min7, quality: min7, root_string: 5, frets: [0, 1, 0, 2, 0, x], movable: true}
+  - {name: A_shape_maj7, quality: maj7, root_string: 5, frets: [0, 2, 1, 2, 0, x], movable: true}

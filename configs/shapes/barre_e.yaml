@@ -1,0 +1,8 @@
+# E-shape barre chords, written in open form (shift 0 = the open E chord); movable shapes are
+# placed at every shift, so open strings become the barre. Root on string 6.
+shapes:
+  - {name: E_shape_maj,  quality: maj,  root_string: 6, frets: [0, 0, 1, 2, 2, 0], movable: true}
+  - {name: E_shape_min,  quality: min,  root_string: 6, frets: [0, 0, 0, 2, 2, 0], movable: true}
+  - {name: E_shape_7,    quality: "7",  root_string: 6, frets: [0, 0, 1, 0, 2, 0], movable: true}
+  - {name: E_shape_min7, quality: min7, root_string: 6, frets: [0, 0, 0, 0, 2, 0], movable: true}
+  - {name: E_shape_maj7, quality: maj7, root_string: 6, frets: [x, 0, 1, 1, 2, 0], movable: true}
