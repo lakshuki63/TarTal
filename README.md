@@ -2,7 +2,7 @@
 
 Any song, including Indian film and classical music, turned into guitar tabs that fit **your** hand: hand span in millimetres, your guitar's scale length, and a level from 1 (beginner) to 5.
 
-> Status: stage 1 of 15 (setup). The plan lives in [`docs/plan/`](docs/plan/README.md); progress in [`docs/progress/`](docs/progress/CONTEXT.md).
+> Status: stage 1 (setup).
 
 ## How it works
 
@@ -12,7 +12,7 @@ audio ─► Listen (GPU, once per song) ─► lead sheet JSON ─► Arrange (
                                        hand span (mm) + scale length + level
 ```
 
-Contracts between the blocks: [`docs/plan/01-interfaces.md`](docs/plan/01-interfaces.md).
+Contracts between the blocks are the pydantic models in [`src/tartal/schema/`](src/tartal/schema/); example JSON in [`tests/fixtures/schema/`](tests/fixtures/schema/).
 
 ## Setup
 
@@ -34,7 +34,9 @@ The `Makefile` wraps these (`make setup`, `make setup-models`, `make weights`). 
 | `make test` | CPU tests (skips `gpu` / `slow`) |
 | `make lint` | ruff + mypy |
 | `make smoke` | runs the 5 pretrained models on 3 songs, writes `results/01-setup/smoke.md` |
-| `tartal --version` | CLI; `listen`, `arrange`, `render`, `eval`, `bench` arrive in later stages |
+| `uv run --extra models tartal listen song.mp3 [--force step] [--out ls.json]` | audio → lead sheet JSON in `data/cache/{sha}/leadsheet@1.0.json`; every step cached by audio hash (a repeat run takes well under 2 s) |
+| `uv run --extra models python scripts/listen_timings.py` | per-step listen timings on 3 manifest songs → `results/02-listen-pipeline/timings.md` |
+| `tartal --version` | CLI; `arrange`, `render`, `eval`, `bench` arrive in later stages |
 
 Test songs go in `data/songs/` (gitignored) with `data/songs/manifest.csv`:
 
