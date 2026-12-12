@@ -41,10 +41,18 @@ Versions are the ones in `uv.lock` as of stage 1 (12 Dec 2026).
 |---|---|---|
 | ffmpeg | LGPL/GPL depending on build | Decoding (stage 2+), called as a separate binary, never linked. |
 
+## Browser (viewer, stage 4)
+
+| Component | Version | Source | Licence | Prod | Notes |
+|---|---|---|---|---|---|
+| alphaTab (`@coderline/alphatab`) | 1.9.0 (pinned in `src/tartal/render/alphatex.py` and the viewer's CDN URL) | https://github.com/CoderLine/alphaTab, loaded unmodified from https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/ | MPL-2.0 | Yes | Used unmodified. If we ever edit alphaTab's own files, those files must be published under MPL-2.0. `scripts/check_alphatex.mjs` loads a local copy of the npm package only to validate alphaTex; nothing of alphaTab is committed. |
+| Bravura music font (ships with alphaTab) | as in alphaTab 1.9.0 | `dist/font/` of the alphaTab package | SIL OFL 1.1 | Yes | Loaded from the same CDN. |
+| SONiVOX soundfont `sonivox.sf2` (ships with alphaTab) | as in alphaTab 1.9.0 | `dist/soundfont/` of the alphaTab package | Apache-2.0 (Sonic Network Inc., per the package's `dist/soundfont/LICENSE`) | Yes, with this notice | Playback only; loaded from the CDN. |
+
 ## Never used in this project
 
 madmom (its pretrained models are CC BY-NC-SA), MuScriptor weights (CC BY-NC) and Saraga data (CC BY-NC-SA) are **not** dependencies. `tests/unit/test_licence_guard.py` fails if madmom or MuScriptor can be imported or appear in `pyproject.toml` / `uv.lock`, or if Saraga/DadaGP files appear outside `data/`.
 
 ## Planned (added when their stage lands)
 
-alphaTab (MPL-2.0, stage 4/10), FluidSynth + soundfont (stage 12, research only), DadaGP-trained tab LM (stage 7b, research only until the commercial-use question is answered; `TARTAL_USE_LM=false` in production), hosted LLM (stage 11, provider terms).
+alphaTab in the Next.js app (stage 10; same version, assets served from `web/public/alphatab/`), FluidSynth + soundfont (stage 12, research only), DadaGP-trained tab LM (stage 7b, research only until the commercial-use question is answered; `TARTAL_USE_LM=false` in production), hosted LLM (stage 11, provider terms).

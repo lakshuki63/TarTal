@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from typer.testing import CliRunner
 
 from tartal import __version__
@@ -15,10 +17,42 @@ def test_version():
     assert __version__ in result.stdout
 
 
-def test_stub_commands_exit_nonzero():
-    result = runner.invoke(app, ["arrange", "song.leadsheet.json"])
+def test_stub_commands_exit_nonzero(tmp_path):
+    result = runner.invoke(app, ["eval", str(tmp_path)])
     assert result.exit_code == 1
-    assert "stage 4" in result.stdout
+    assert "stage 7a" in result.stdout
+
+
+GOLDEN_LS = Path(__file__).parents[1] / "golden" / "golden.leadsheet.json"
+
+
+def test_arrange_then_render(tmp_path):
+    tab = tmp_path / "golden.level3.tab.json"
+    r = runner.invoke(
+        app, ["arrange", str(GOLDEN_LS), "--level", "3", "--capo", "0", "--out", str(tab)]
+    )
+    assert r.exit_code == 0, r.stdout
+    assert "level 3" in r.stdout and tab.exists()
+    tex, page = tmp_path / "g.alphatex", tmp_path / "g.html"
+    r = runner.invoke(
+        app, ["render", str(tab), "--alphatex", str(tex), "--html", str(page), "--title", "golden"]
+    )
+    assert r.exit_code == 0, r.stdout
+    golden_tex = (GOLDEN_LS.parent / "golden.level3.alphatex").read_text(encoding="utf-8")
+    assert tex.read_text(encoding="utf-8") == golden_tex
+    html = page.read_text(encoding="utf-8")
+    assert "@coderline/alphatab@1.9.0/dist/alphaTab.min.mjs" in html
+    assert "__TARTAL" not in html and "__ALPHATAB" not in html
+    r = runner.invoke(app, ["render", str(tab)])
+    assert r.exit_code == 0 and r.stdout.startswith("\\title")
+
+
+def test_arrange_bad_input_exits_2(tmp_path):
+    bad = tmp_path / "bad.json"
+    bad.write_text("{}", encoding="utf-8")
+    assert runner.invoke(app, ["arrange", str(bad)]).exit_code == 2
+    assert runner.invoke(app, ["arrange", str(GOLDEN_LS), "--capo", "9"]).exit_code == 2
+    assert runner.invoke(app, ["render", str(bad)]).exit_code == 2
 
 
 def test_listen_missing_file_exits_2(tmp_path):
