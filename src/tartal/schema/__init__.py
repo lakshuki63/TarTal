@@ -1,4 +1,4 @@
-"""Pydantic v2 models for every contract in docs/plan/01-interfaces.md."""
+"""Pydantic v2 models for every contract between the pipeline blocks."""
 
 from .common import SCHEMA_VERSION, STANDARD_TUNING
 from .leadsheet import (
