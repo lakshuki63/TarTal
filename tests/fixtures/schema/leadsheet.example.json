@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "audio": { "sha256": "9f2c0000000000000000000000000000000000000000000000000000000000ab", "duration_s": 212.4, "sr": 44100, "trimmed_to_s": 360.0 },
+  "provenance": {
+    "created_at": "2026-12-11T10:00:00Z",
+    "models": { "demucs": "htdemucs_6s@4.0.1", "beats": "beat_this final0 dbn=false",
+                "pitch": "rmvpe@<sha>", "chords": "chord_recognition@<commit>",
+                "bass": "basic-pitch@0.4", "tartal": "0.1.0" }
+  },
+  "meter": { "beats_per_bar": 4, "tala": null, "sam_beat": 0 },
+  "tempo_bpm": 92.1,
+  "beats": [ { "i": 0, "t": 0.512, "bar": 0, "pos": 0, "downbeat": true },
+             { "i": 1, "t": 1.164, "bar": 0, "pos": 1, "downbeat": false } ],
+  "grid": { "subdiv": 4, "n_slots": 3392 },
+  "tonic": { "pc": 2, "hz": 146.83, "confidence": 0.81, "method": "pitch_hist+drone" },
+  "key":   { "mode": "major", "allowed_pcs": [2, 4, 6, 7, 9, 11, 1], "confidence": 0.7 },
+  "melody": {
+    "source_by_section": { "P1": "vocals", "P2": "other" },
+    "notes": [
+      { "id": 0, "onset": 12.31, "offset": 12.8, "slot": 188, "dur_slots": 2,
+        "midi": 62, "cents": -8.0, "conf": 0.93, "ornament": null },
+      { "id": 1, "onset": 12.8, "offset": 13.4, "slot": 190, "dur_slots": 4,
+        "midi": 64, "cents": 3.0, "conf": 0.88, "ornament": { "type": "slide", "to_midi": 66, "dur_slots": 1 } },
+      { "id": 2, "onset": 13.5, "offset": 14.0, "slot": 194, "dur_slots": 3,
+        "midi": 66, "cents": 0.0, "conf": 0.9, "ornament": { "type": "vibrato", "depth_cents": 60.0, "rate_hz": 5.5 } },
+      { "id": 3, "onset": 14.0, "offset": 14.3, "slot": 197, "dur_slots": 2,
+        "midi": 67, "cents": 0.0, "conf": 0.7, "ornament": { "type": "bend", "cents": 100.0 } },
+      { "id": 4, "onset": 14.3, "offset": 14.6, "slot": 199, "dur_slots": 2,
+        "midi": 69, "cents": 0.0, "conf": 0.7, "ornament": { "type": "grace", "from_midi": 67 } }
+    ]
+  },
+  "chords": [ { "start": 12.0, "end": 14.1, "slot": 184, "dur_slots": 12,
+                "label": "D:maj", "root_pc": 2, "quality": "maj", "bass_pc": 2,
+                "pcs": [2, 6, 9], "confidence": 0.74 },
+              { "start": 14.1, "end": 15.0, "slot": 196, "dur_slots": 6,
+                "label": "N", "root_pc": null, "quality": "N", "bass_pc": null,
+                "pcs": [], "confidence": 0.5 } ],
+  "bass":   [ { "onset": 12.02, "offset": 12.9, "slot": 184, "midi": 38, "conf": 0.6 } ],
+  "sections": [ { "id": "P1", "label": "A", "start_slot": 0, "end_slot": 128 } ],
+  "drone":  [ { "start_slot": 0, "end_slot": 512, "reason": "low_chord_conf" } ],
+  "warnings": [ "vocal stem silent 40%: melody from other stem in P2" ]
+}

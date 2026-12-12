@@ -112,6 +112,13 @@ Defaults: `scale_length_mm` from `configs/guitars.yaml` (classical 650, steel-st
 
 `technique` is one of `null | "slide_to" | "slide_from" | "vibrato" | "bend:<cents>" | "hammer" | "pull" | "let_ring"`. Rests are bars with gaps between events; the renderer fills them.
 
+Clarified in stage 1 (`chore/setup`), enforced by `src/tartal/schema/tab.py`; no change to `schema_version`:
+- `event.slot` is the **absolute** slot from the first downbeat (same grid as the lead sheet), not the slot within the bar.
+- `note.role` is one of `"melody" | "bass" | "harmony" | "drone"`.
+- `shape.barre` is the barre fret (relative to the capo) or `null`; `shape.fingers` is 0–4.
+- Validation: at most one note per string in an event, and every `note.midi == tuning[string-1] + capo + fret`.
+- All contract models reject unknown keys (`extra="forbid"`). In the lead sheet, `melody.notes` must be sorted by onset and monophonic (1 ms tolerance), and `offset > onset`. A chord with label `N` has `root_pc` and `bass_pc` set to `null`.
+
 ## 5. alphaTex mapping (render target)
 
 alphaTab 1.7 changed the alphaTex parser (no more three dot-separated sections; metadata takes arguments like function calls). **Pin the alphaTab version on day 4 and verify every construct below in the alphaTab playground** (https://alphatab.net/playground) before writing the golden test. Reference: https://alphatab.net/docs/alphatex/introduction

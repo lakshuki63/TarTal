@@ -1,0 +1,7 @@
+{ "leadsheet_sha": "9f2c0000000000000000000000000000000000000000000000000000000000ab",
+  "profile": { "max_span_mm": 100.0, "scale_length_mm": 648.0, "level": 1,
+               "tuning": [64, 59, 55, 50, 45, 40], "left_handed": false,
+               "fitts": { "a": 0.1, "b": 0.12 } },
+  "level": 1,
+  "options": { "capo": "auto", "texture": "auto", "sections": ["P3", "P4"], "indian_mode": "auto",
+               "tala": null, "use_lm": true, "k_best": 20, "seed": 0 } }

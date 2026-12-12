@@ -1,0 +1,28 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=5000"]
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: local
+    hooks:
+      - id: no-audio-or-weights
+        name: no audio, weights or data/ files
+        language: fail
+        entry: "Do not commit audio, weights or data/ files (CLAUDE.md)."
+        files: '(^data/|\.(wav|mp3|flac|m4a|ogg|pt|pth|ckpt|onnx|safetensors)$)'
+        exclude: '^tests/fixtures/golden\.wav$'
+      - id: ruff
+        name: ruff
+        language: system
+        entry: uv run ruff check --fix
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        language: system
+        entry: uv run ruff format
+        types: [python]
