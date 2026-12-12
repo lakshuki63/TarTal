@@ -34,7 +34,9 @@ The `Makefile` wraps these (`make setup`, `make setup-models`, `make weights`). 
 | `make test` | CPU tests (skips `gpu` / `slow`) |
 | `make lint` | ruff + mypy |
 | `make smoke` | runs the 5 pretrained models on 3 songs, writes `results/01-setup/smoke.md` |
-| `tartal --version` | CLI; `listen`, `arrange`, `render`, `eval`, `bench` arrive in later stages |
+| `uv run --extra models tartal listen song.mp3 [--force step] [--out ls.json]` | audio → lead sheet JSON in `data/cache/{sha}/leadsheet@1.0.json`; every step cached by audio hash (a repeat run takes well under 2 s) |
+| `uv run --extra models python scripts/listen_timings.py` | per-step listen timings on 3 manifest songs → `results/02-listen-pipeline/timings.md` |
+| `tartal --version` | CLI; `arrange`, `render`, `eval`, `bench` arrive in later stages |
 
 Test songs go in `data/songs/` (gitignored) with `data/songs/manifest.csv`:
 

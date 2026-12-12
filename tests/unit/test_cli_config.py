@@ -16,9 +16,15 @@ def test_version():
 
 
 def test_stub_commands_exit_nonzero():
-    result = runner.invoke(app, ["listen", "song.wav"])
+    result = runner.invoke(app, ["arrange", "song.leadsheet.json"])
     assert result.exit_code == 1
-    assert "stage 2" in result.stdout
+    assert "stage 4" in result.stdout
+
+
+def test_listen_missing_file_exits_2(tmp_path):
+    result = runner.invoke(app, ["listen", str(tmp_path / "nope.wav")])
+    assert result.exit_code == 2
+    assert "FileNotFoundError" in result.stdout
 
 
 def test_guitar_scale_lengths():

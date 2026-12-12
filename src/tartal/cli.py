@@ -41,9 +41,38 @@ def _not_yet(stage: str) -> None:
 
 
 @app.command()
-def listen(audio: Path) -> None:
-    """Audio file -> lead sheet JSON."""
-    _not_yet("stage 2 (listen pipeline)")
+def listen(
+    audio: Path,
+    force: Annotated[
+        list[str] | None,
+        typer.Option("--force", help="recompute a step (repeatable), or 'all'"),
+    ] = None,
+    out: Annotated[Path | None, typer.Option(help="also copy the lead sheet here")] = None,
+    device: Annotated[str, typer.Option(help="auto, cuda or cpu")] = "auto",
+) -> None:
+    """Audio file -> lead sheet JSON (cached by audio hash)."""
+    import shutil
+
+    from rich.table import Table
+
+    from tartal.listen.audio import AudioTooLarge, AudioTooLong, UnsupportedAudio
+    from tartal.listen.pipeline import listen as run_listen
+
+    try:
+        result = run_listen(audio, force=force or (), device=device)
+    except (FileNotFoundError, UnsupportedAudio, AudioTooLong, AudioTooLarge, ValueError) as e:
+        console.print(f"[red]{type(e).__name__}: {e}[/red]")
+        raise typer.Exit(code=2) from e
+    table = Table("step", "seconds", "peak VRAM (MB)", "cached")
+    for t in result.timings:
+        table.add_row(t.name, f"{t.seconds:.2f}", f"{t.peak_mb:.0f}", "yes" if t.cached else "")
+    console.print(table)
+    for w in result.leadsheet.warnings:
+        console.print(f"[yellow]warning:[/yellow] {w}")
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(result.path, out)
+    console.print(str(out or result.path))
 
 
 @app.command()
