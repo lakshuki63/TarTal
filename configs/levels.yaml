@@ -1,3 +1,60 @@
-# Level presets 1-5. Filled in by stage 3 (hand rules) and stage 5 (textures, weights).
-# Level behaviour lives here, not in code branches (CLAUDE.md).
-levels: {}
+# Level presets 1-5 (brief's level table). Level behaviour lives here, not in code branches (CLAUDE.md).
+# Stage 3 uses the hand rules and cost weights; stage 5 tunes textures and weights.
+#
+# max_fret     highest fret allowed, relative to the capo (what the player reads)
+# max_fingers  fretting fingers (a barre counts as one finger)
+# barre        none | partial (2-4 strings) | full (5-6 strings allowed)
+# texture      default texture for the arranger (stage 5)
+# subdiv_min   shortest note in 16th-note slots (2 = eighths)
+# ornaments    slides/vibrato/bends allowed
+# w            cost weights:
+#   c_phys  = stretch*(span/max_span)^2 + fingers*fingers/4 + barre*[barre] + pos*position/12 - open*open_strings
+#   c_move  = Fitts move cost (unweighted); the arranger multiplies it by `move`
+#   c_music = melody*[melody missing] + chord*(1 - chord coverage + 0.5*non-chord tones) + bass*[wrong bass]
+#   total   = phys*c_phys + move*c_move + c_music + lm*c_lm
+levels:
+  1:
+    max_fret: 5
+    max_fingers: 3
+    barre: none
+    texture: melody_open_bass
+    subdiv_min: 2
+    ornaments: false
+    w: {phys: 1.0, stretch: 2.0, fingers: 0.6, barre: 5.0, pos: 1.0, open: 0.4, move: 1.5,
+        melody: 3.0, chord: 0.3, bass: 0.5, lm: 0.0}
+  2:
+    max_fret: 7
+    max_fingers: 3
+    barre: none
+    texture: melody_bass
+    subdiv_min: 2
+    ornaments: false
+    w: {phys: 1.0, stretch: 1.8, fingers: 0.5, barre: 4.0, pos: 0.8, open: 0.3, move: 1.3,
+        melody: 3.0, chord: 0.5, bass: 0.6, lm: 0.0}
+  3:
+    max_fret: 9
+    max_fingers: 4
+    barre: partial
+    texture: arpeggio
+    subdiv_min: 1
+    ornaments: false
+    w: {phys: 1.0, stretch: 1.5, fingers: 0.4, barre: 2.0, pos: 0.6, open: 0.2, move: 1.0,
+        melody: 3.0, chord: 0.8, bass: 0.8, lm: 0.5}
+  4:
+    max_fret: 12
+    max_fingers: 4
+    barre: full
+    texture: arpeggio
+    subdiv_min: 1
+    ornaments: false
+    w: {phys: 1.0, stretch: 1.2, fingers: 0.3, barre: 1.0, pos: 0.4, open: 0.1, move: 0.8,
+        melody: 3.0, chord: 1.0, bass: 1.0, lm: 0.5}
+  5:
+    max_fret: 15
+    max_fingers: 4
+    barre: full
+    texture: fingerstyle
+    subdiv_min: 1
+    ornaments: true
+    w: {phys: 1.0, stretch: 1.0, fingers: 0.2, barre: 0.5, pos: 0.2, open: 0.05, move: 0.6,
+        melody: 3.0, chord: 1.2, bass: 1.0, lm: 0.5}

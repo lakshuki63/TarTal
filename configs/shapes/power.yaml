@@ -1,0 +1,6 @@
+# Power chords (root + fifth + octave), movable. No third, so they only fit chords whose
+# third is optional for the arranger (stage 4 decides); listed for rock/film textures.
+shapes:
+  - {name: E5, quality: "5", root_string: 6, frets: [x, x, x, 2, 2, 0], movable: true}
+  - {name: A5, quality: "5", root_string: 5, frets: [x, x, 2, 2, 0, x], movable: true}
+  - {name: D5, quality: "5", root_string: 4, frets: [x, 3, 2, 0, x, x], movable: true}
