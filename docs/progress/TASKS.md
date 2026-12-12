@@ -8,7 +8,7 @@ Legend: `[ ]` not started · `[~]` partly / waiting on you · `[x]` done · `[-]
 
 | Stage | Branch | Status | Started | Finished | PR | Results |
 |---|---|---|---|---|---|---|
-| 1 | `chore/setup` | not started | | | | `results/01-setup/` |
+| 1 | `chore/setup` | wip (waiting on you: songs, golden clip, emails) | 2026-12-10 | | not opened yet | `results/01-setup/` |
 | 2 | `feat/listen-pipeline` | not started | | | | `results/02-listen-pipeline/` |
 | 3 | `feat/hand-model` | not started | | | | `results/03-hand-model/` |
 | 4 | `feat/arranger-v1` | not started | | | | `results/04-arranger-v1/` |
@@ -42,11 +42,11 @@ Legend: `[ ]` not started · `[~]` partly / waiting on you · `[x]` done · `[-]
 
 Branch `chore/setup` · session `claude -n setup`
 
-- [ ] `nvidia-smi` works in WSL; VRAM recorded.
-- [ ] `make test` green locally and in CI.
-- [ ] Smoke script runs all 5 models on 3 songs; timings and VRAM pasted into `results/01-setup/smoke.md`.
-- [ ] Golden clip committed; manifest has 20 songs (or a list of what is missing).
-- [ ] Four emails sent and recruitment post out.
+- [~] `nvidia-smi` works in WSL; VRAM recorded. — VRAM recorded (6 GB) on native Windows; no WSL Ubuntu yet (decision: build natively, WSL before stage 9).
+- [~] `make test` green locally and in CI. — green locally (44 passed); CI runs on first push.
+- [~] Smoke script runs all 5 models on 3 songs; timings and VRAM pasted into `results/01-setup/smoke.md`. — all 5 models run, on the synthetic clip only (no songs yet).
+- [ ] Golden clip committed; manifest has 20 songs (or a list of what is missing). — needs you.
+- [ ] Four emails sent and recruitment post out. — needs you.
 
 ## Stage 2 · Day 2 · Listen pipeline
 

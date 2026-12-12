@@ -1,0 +1,7 @@
+# Default scale lengths (mm) by guitar type (01-interfaces §2). The user can override per profile.
+guitars:
+  classical:        { scale_length_mm: 650, label: "Classical / nylon" }
+  acoustic:         { scale_length_mm: 645, label: "Steel-string acoustic" }
+  electric_gibson:  { scale_length_mm: 628, label: "Electric, Gibson-style" }
+  electric_fender:  { scale_length_mm: 648, label: "Electric, Fender-style" }
+  three_quarter:    { scale_length_mm: 580, label: "3/4 size" }

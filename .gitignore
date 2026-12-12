@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Data, audio, weights (never commit)
+data/
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.npz
+
+# The golden clip is the one audio file we commit (self-recorded, see THIRD_PARTY_NOTICES.md)
+!tests/fixtures/golden.wav
+
+# Secrets
+.env
+
+# Web
+node_modules/
+.next/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# NOTE: results/ and docs/progress/ are committed on purpose.

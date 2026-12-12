@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "leadsheet_sha": "9f2c0000000000000000000000000000000000000000000000000000000000ab",
+  "profile": { "max_span_mm": 100.0, "scale_length_mm": 648.0, "level": 1,
+               "tuning": [64, 59, 55, 50, 45, 40], "left_handed": false,
+               "fitts": { "a": 0.1, "b": 0.12 } },
+  "level": 1, "capo": 2, "tuning": [64, 59, 55, 50, 45, 40],
+  "tempo_bpm": 92.1, "time_sig": [4, 4], "subdiv": 4,
+  "bars": [
+    { "index": 0, "section": "P1",
+      "events": [
+        { "slot": 0, "dur_slots": 4,
+          "notes": [ { "string": 2, "fret": 3, "role": "melody", "midi": 64, "technique": null },
+                     { "string": 5, "fret": 0, "role": "bass",   "midi": 47, "technique": null } ],
+          "shape": { "id": "melody+open_bass", "barre": null, "fingers": 1,
+                     "span_mm": 0.0, "position_fret": 3 },
+          "cost": { "phys": 0.12, "music": 0.0, "move": 0.05, "lm": null } },
+        { "slot": 4, "dur_slots": 4,
+          "notes": [ { "string": 2, "fret": 5, "role": "melody", "midi": 66, "technique": "slide_to" } ],
+          "shape": { "id": "melody", "barre": null, "fingers": 1,
+                     "span_mm": 0.0, "position_fret": 5 },
+          "cost": { "phys": 0.1, "music": 0.0, "move": 0.2, "lm": -1.5 } }
+      ] }
+  ],
+  "summary": { "total_cost": 123.4, "max_span_mm": 88.2, "fast_moves": 3,
+               "melody_coverage": 0.91, "chord_coverage": 0.62, "difficulty": 1.8 },
+  "warnings": []
+}

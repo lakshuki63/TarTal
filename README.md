@@ -1,1 +1,50 @@
 # TarTal
+
+Any song, including Indian film and classical music, turned into guitar tabs that fit **your** hand: hand span in millimetres, your guitar's scale length, and a level from 1 (beginner) to 5.
+
+> Status: stage 1 of 15 (setup). The plan lives in [`docs/plan/`](docs/plan/README.md); progress in [`docs/progress/`](docs/progress/CONTEXT.md).
+
+## How it works
+
+```
+audio ─► Listen (GPU, once per song) ─► lead sheet JSON ─► Arrange (CPU, < 2 s) ─► tab JSON ─► alphaTex viewer
+                                                            ▲
+                                       hand span (mm) + scale length + level
+```
+
+Contracts between the blocks: [`docs/plan/01-interfaces.md`](docs/plan/01-interfaces.md).
+
+## Setup
+
+Needs [uv](https://docs.astral.sh/uv/). uv installs Python 3.11 itself.
+
+```bash
+uv sync                      # core + dev (what CI uses)
+uv run pre-commit install
+uv sync --extra models       # GPU models: torch 2.5.1 (CUDA 12.4), Demucs, Beat This!, Basic Pitch (ONNX), chords
+uv run --extra models python scripts/fetch_weights.py   # RMVPE weights (+ warms Demucs / Beat This! caches)
+```
+
+The `Makefile` wraps these (`make setup`, `make setup-models`, `make weights`). On native Windows use `mingw32-make` or run the `uv` commands directly. The plan's target environment is WSL2 Ubuntu; the API worker (stage 9) must run on Linux.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `make test` | CPU tests (skips `gpu` / `slow`) |
+| `make lint` | ruff + mypy |
+| `make smoke` | runs the 5 pretrained models on 3 songs, writes `results/01-setup/smoke.md` |
+| `tartal --version` | CLI; `listen`, `arrange`, `render`, `eval`, `bench` arrive in later stages |
+
+Test songs go in `data/songs/` (gitignored) with `data/songs/manifest.csv`:
+
+```
+id,title,artist,language,category,source,duration_s,notes
+IN-01,...,...,hi,film,in01.mp3,212,
+```
+
+`source` is the file name inside `data/songs/`. Only audio you own; never commit audio.
+
+## Licences
+
+Code: MIT ([LICENSE](LICENSE)). Models and libraries: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). madmom and MuScriptor are never installed (a test enforces it).

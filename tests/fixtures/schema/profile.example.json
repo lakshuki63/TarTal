@@ -1,0 +1,3 @@
+{ "max_span_mm": 100.0, "scale_length_mm": 648.0, "level": 1,
+  "tuning": [64, 59, 55, 50, 45, 40], "left_handed": false,
+  "fitts": { "a": 0.1, "b": 0.12 } }

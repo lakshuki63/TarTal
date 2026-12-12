@@ -1,0 +1,3 @@
+# Level presets 1-5. Filled in by stage 3 (hand rules) and stage 5 (textures, weights).
+# Level behaviour lives here, not in code branches (CLAUDE.md).
+levels: {}
