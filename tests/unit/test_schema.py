@@ -1,4 +1,4 @@
-"""Contract tests for docs/plan/01-interfaces.md: round trips and rejected values."""
+"""Contract tests for tartal.schema: round trips and rejected values."""
 
 from __future__ import annotations
 

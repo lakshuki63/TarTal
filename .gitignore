@@ -44,10 +44,13 @@ Thumbs.db
 # Claude Code local settings
 .claude/settings.local.json
 
-# NOTE: results/ and docs/progress/ are committed on purpose.
+# NOTE: results/ is committed on purpose.
 
 # Planning material: kept locally, not published
 CLAUDE.md
 FretFit_Project_Brief.md
 *Build Guide*.pdf
 docs/plan/
+.claude/
+tools/
+docs/progress/

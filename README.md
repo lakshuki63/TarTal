@@ -2,7 +2,7 @@
 
 Any song, including Indian film and classical music, turned into guitar tabs that fit **your** hand: hand span in millimetres, your guitar's scale length, and a level from 1 (beginner) to 5.
 
-> Status: stage 1 (setup). Progress notes: [`docs/progress/`](docs/progress/CONTEXT.md).
+> Status: stage 1 (setup).
 
 ## How it works
 

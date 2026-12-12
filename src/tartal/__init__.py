@@ -1,6 +1,6 @@
 """TarTal: any song to guitar tabs fitted to the player's hand.
 
-Three blocks with a JSON contract between each pair (see docs/plan/01-interfaces.md):
+Three blocks with a JSON contract between each pair (see tartal.schema):
 listen (audio -> lead sheet), arrange (lead sheet + hand profile + level -> tab IR),
 render (tab IR -> alphaTex / MusicXML / MIDI).
 """
