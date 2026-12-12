@@ -45,3 +45,9 @@ Thumbs.db
 .claude/settings.local.json
 
 # NOTE: results/ and docs/progress/ are committed on purpose.
+
+# Planning material: kept locally, not published
+CLAUDE.md
+FretFit_Project_Brief.md
+*Build Guide*.pdf
+docs/plan/

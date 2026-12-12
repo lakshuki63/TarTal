@@ -2,7 +2,7 @@
 
 Any song, including Indian film and classical music, turned into guitar tabs that fit **your** hand: hand span in millimetres, your guitar's scale length, and a level from 1 (beginner) to 5.
 
-> Status: stage 1 of 15 (setup). The plan lives in [`docs/plan/`](docs/plan/README.md); progress in [`docs/progress/`](docs/progress/CONTEXT.md).
+> Status: stage 1 (setup). Progress notes: [`docs/progress/`](docs/progress/CONTEXT.md).
 
 ## How it works
 
@@ -12,7 +12,7 @@ audio ─► Listen (GPU, once per song) ─► lead sheet JSON ─► Arrange (
                                        hand span (mm) + scale length + level
 ```
 
-Contracts between the blocks: [`docs/plan/01-interfaces.md`](docs/plan/01-interfaces.md).
+Contracts between the blocks are the pydantic models in [`src/tartal/schema/`](src/tartal/schema/); example JSON in [`tests/fixtures/schema/`](tests/fixtures/schema/).
 
 ## Setup
 

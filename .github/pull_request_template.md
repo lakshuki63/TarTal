@@ -1,5 +1,5 @@
 ## Stage
-<!-- e.g. Stage 3 · Hand model · spec: docs/plan/stages/03-hand-model.md -->
+<!-- e.g. Stage 3 · Hand model -->
 
 ## What changed
 <!-- 3–6 bullets; full story is in docs/progress/DONE.md -->
@@ -13,5 +13,5 @@
 ## Checklist
 - [ ] `make test` and `make lint` pass
 - [ ] `docs/progress/` updated (TASKS, DONE, CONTEXT, DECISIONS/BLOCKERS if needed)
-- [ ] `docs/plan/01-interfaces.md` updated if a contract changed
+- [ ] Schema models and `tests/fixtures/schema/` updated if a contract changed
 - [ ] No audio, weights, data/, copyrighted tabs or research-only packages (madmom, MuScriptor, Saraga)

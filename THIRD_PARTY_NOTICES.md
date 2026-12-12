@@ -1,6 +1,6 @@
 # Third-party notices
 
-TarTal's own code is MIT ([LICENSE](LICENSE)). It uses the components below. The "Prod" column is from the licence register in [`docs/plan/02-risks-and-licences.md`](docs/plan/02-risks-and-licences.md): whether the component may go into the production image. Re-check this file whenever `uv.lock` changes. Not legal advice.
+TarTal's own code is MIT ([LICENSE](LICENSE)). It uses the components below. The "Prod" column says whether the component may go into the production image. Re-check this file whenever `uv.lock` changes. Not legal advice.
 
 Versions are the ones in `uv.lock` as of stage 1 (12 Dec 2026).
 
