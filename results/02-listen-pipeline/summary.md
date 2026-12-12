@@ -1,6 +1,6 @@
 # Stage 2 · Listen pipeline: summary
 
-- Date: 2026-12-12 · Branch: `feat/listen-pipeline` · Commit: the stage-2 commit on this branch (`git log -1 feat/listen-pipeline`)
+- Date: 2026-12-12 · Branch: `feat/listen-pipeline` · Commits: `a5964c8` (pipeline), `6e64c17` (golden clip)
 - Machine: RTX 3050 Laptop 6 GB, native Windows 11, Python 3.11.9, torch 2.5.1+cu124
 
 ## What was built
@@ -28,12 +28,15 @@ Basic Pitch where a section's voiced ratio < 0.2.
 - Tests: 124 CPU (80 new in `tests/unit/listen/`) + 5 GPU/slow, all passing.
 - Cache hit: 0.04–0.05 s inside the pipeline; 1.41 s for the whole `tartal listen` command (target < 2 s).
 - Cold run on 30 s clips: 30.6–35.5 s; peak VRAM 619 MB (Demucs). Per step: [timings.md](timings.md).
-- Golden (synthetic D–A–Bm–G at 96 bpm): chords exact, 96.8 bpm, D major, melody 45/45 notes
-  with the right pitches, one note per beat.
+- Golden clip (`tests/fixtures/golden.wav`, owner's 25 s fingerstyle guitar recording): valid lead
+  sheet; 127.7 bpm, 2 beats/bar, E major, 79 melody notes, no chords, 2 bass notes. Same output on
+  two fresh-cache runs. The golden lead sheet is generated from it.
+- Synthetic check (D–A–Bm–G at 96 bpm), before the clip existed: chords exact, 96.8 bpm, D major,
+  melody 45/45 notes with the right pitches.
 - S02 (Western piano): chords A:min ↔ E:maj correct; melody opens E D♯ E D♯ E B D C (correct).
 
-## Done when: 4/5
-- [~] `tartal listen tests/fixtures/golden.wav`: the owner's clip isn't recorded yet. The same pipeline produces valid lead sheets for the synthetic clip and 3 real songs.
+## Done when: 5/5
+- [x] `tartal listen tests/fixtures/golden.wav` writes a valid lead sheet.
 - [x] Cache hit < 2 s · [x] unit tests · [x] 3 real songs timed · [x] golden lead sheet + golden test.
 
 ## What looked wrong
@@ -44,8 +47,13 @@ Basic Pitch where a section's voiced ratio < 0.2.
 - The skyline melody still lets left-hand onsets through when the right hand rests (e.g. S02 bar 2).
 - The S03 clip has no singing: its melody comes from Basic Pitch on `other`. Use a vocal section for the 20-song set.
 - 1–2 pickup notes before the first downbeat are dropped (warning in the lead sheet).
+- Golden clip: there are no chords or bass because the recording has almost no low end (0.4 % of
+  energy below 200 Hz; every detected note is MIDI 63–86), probably the phone recorder's
+  high-pass filter. Also, `htdemucs_6s` spread the solo guitar over vocals/other/piano (guitar
+  stem ≈ 0). A solo-instrument mode (analyse the full mix when drums and bass are silent) is
+  planned for stage 6/7a.
 
 ## Next steps
-- Owner: record `tests/fixtures/golden.wav` (30 s, own playing), then regenerate `tests/golden/golden.leadsheet.json` with `TARTAL_UPDATE_GOLDEN=1`.
+- Optional: re-record the golden clip in a raw/music recorder mode so bass and chords are captured; regenerate with `TARTAL_UPDATE_GOLDEN=1`.
 - Stage 3 (hand model) doesn't depend on this; stage 4 reads these lead sheets.
 - Stage 6: Sa/tonic, voicing threshold tuning, ornaments from the cached raw f0 (`melody@…npz`).
