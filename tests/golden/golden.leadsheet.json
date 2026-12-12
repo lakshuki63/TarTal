@@ -1,13 +1,13 @@
 {
  "schema_version": "1.0",
  "audio": {
-  "sha256": "ece888f256d70cbc9596c880a58def9efed3b2676ee18ed482afb715039397da",
-  "duration_s": 30.0,
+  "sha256": "6983d3bc5b3bc66e23f0ee47a5a99edfcfbc67933a8ca635a642a2cdc4a2d508",
+  "duration_s": 25.449,
   "sr": 44100,
   "trimmed_to_s": null
  },
  "provenance": {
-  "created_at": "2026-12-12T07:08:51.266590Z",
+  "created_at": "2026-12-12T10:18:22.952570Z",
   "models": {
    "demucs": "htdemucs_6s@4.0.1-seg7.8-shifts0",
    "beats": "beat_this-1.1.0-final0-dbn0",
@@ -23,878 +23,1381 @@
   }
  },
  "meter": {
-  "beats_per_bar": 4,
+  "beats_per_bar": 2,
   "tala": null,
   "sam_beat": 0
  },
- "tempo_bpm": 96.77,
+ "tempo_bpm": 127.66,
  "beats": [
   {
    "i": 0,
-   "t": 0.0,
+   "t": 0.22,
    "bar": 0,
    "pos": 0,
    "downbeat": true
   },
   {
    "i": 1,
-   "t": 0.62,
+   "t": 0.72,
    "bar": 0,
    "pos": 1,
    "downbeat": false
   },
   {
    "i": 2,
-   "t": 1.24,
-   "bar": 0,
-   "pos": 2,
-   "downbeat": false
+   "t": 1.22,
+   "bar": 1,
+   "pos": 0,
+   "downbeat": true
   },
   {
    "i": 3,
-   "t": 1.86,
-   "bar": 0,
-   "pos": 3,
+   "t": 1.72,
+   "bar": 1,
+   "pos": 1,
    "downbeat": false
   },
   {
    "i": 4,
-   "t": 2.5,
-   "bar": 1,
+   "t": 2.22,
+   "bar": 2,
    "pos": 0,
    "downbeat": true
   },
   {
    "i": 5,
-   "t": 3.12,
-   "bar": 1,
+   "t": 2.7,
+   "bar": 2,
    "pos": 1,
    "downbeat": false
   },
   {
    "i": 6,
-   "t": 3.74,
-   "bar": 1,
-   "pos": 2,
-   "downbeat": false
+   "t": 3.2,
+   "bar": 3,
+   "pos": 0,
+   "downbeat": true
   },
   {
    "i": 7,
-   "t": 4.36,
-   "bar": 1,
-   "pos": 3,
+   "t": 3.7,
+   "bar": 3,
+   "pos": 1,
    "downbeat": false
   },
   {
    "i": 8,
-   "t": 5.0,
-   "bar": 2,
+   "t": 4.18,
+   "bar": 4,
    "pos": 0,
    "downbeat": true
   },
   {
    "i": 9,
-   "t": 5.62,
-   "bar": 2,
+   "t": 4.68,
+   "bar": 4,
    "pos": 1,
    "downbeat": false
   },
   {
    "i": 10,
-   "t": 6.26,
-   "bar": 2,
-   "pos": 2,
-   "downbeat": false
+   "t": 5.18,
+   "bar": 5,
+   "pos": 0,
+   "downbeat": true
   },
   {
    "i": 11,
-   "t": 6.86,
-   "bar": 2,
-   "pos": 3,
+   "t": 5.66,
+   "bar": 5,
+   "pos": 1,
    "downbeat": false
   },
   {
    "i": 12,
-   "t": 7.5,
-   "bar": 3,
+   "t": 6.16,
+   "bar": 6,
    "pos": 0,
    "downbeat": true
   },
   {
    "i": 13,
-   "t": 8.12,
-   "bar": 3,
+   "t": 6.64,
+   "bar": 6,
    "pos": 1,
    "downbeat": false
   },
   {
    "i": 14,
-   "t": 8.76,
-   "bar": 3,
-   "pos": 2,
-   "downbeat": false
+   "t": 7.12,
+   "bar": 7,
+   "pos": 0,
+   "downbeat": true
   },
   {
    "i": 15,
-   "t": 9.36,
-   "bar": 3,
-   "pos": 3,
+   "t": 7.62,
+   "bar": 7,
+   "pos": 1,
    "downbeat": false
   },
   {
    "i": 16,
-   "t": 10.0,
-   "bar": 4,
+   "t": 8.12,
+   "bar": 8,
    "pos": 0,
    "downbeat": true
   },
   {
    "i": 17,
-   "t": 10.62,
-   "bar": 4,
+   "t": 8.6,
+   "bar": 8,
    "pos": 1,
    "downbeat": false
   },
   {
    "i": 18,
-   "t": 11.26,
-   "bar": 4,
-   "pos": 2,
-   "downbeat": false
+   "t": 9.08,
+   "bar": 9,
+   "pos": 0,
+   "downbeat": true
   },
   {
    "i": 19,
-   "t": 11.86,
-   "bar": 4,
-   "pos": 3,
+   "t": 9.56,
+   "bar": 9,
+   "pos": 1,
    "downbeat": false
   },
   {
    "i": 20,
-   "t": 12.5,
-   "bar": 5,
+   "t": 10.06,
+   "bar": 10,
    "pos": 0,
    "downbeat": true
   },
   {
    "i": 21,
-   "t": 13.12,
-   "bar": 5,
+   "t": 10.54,
+   "bar": 10,
    "pos": 1,
    "downbeat": false
   },
   {
    "i": 22,
-   "t": 13.76,
-   "bar": 5,
-   "pos": 2,
-   "downbeat": false
+   "t": 11.04,
+   "bar": 11,
+   "pos": 0,
+   "downbeat": true
   },
   {
    "i": 23,
-   "t": 14.36,
-   "bar": 5,
-   "pos": 3,
+   "t": 11.5,
+   "bar": 11,
+   "pos": 1,
    "downbeat": false
   },
   {
    "i": 24,
-   "t": 15.0,
-   "bar": 6,
+   "t": 12.0,
+   "bar": 12,
    "pos": 0,
    "downbeat": true
   },
   {
    "i": 25,
-   "t": 15.62,
-   "bar": 6,
+   "t": 12.48,
+   "bar": 12,
    "pos": 1,
    "downbeat": false
   },
   {
    "i": 26,
-   "t": 16.26,
-   "bar": 6,
-   "pos": 2,
-   "downbeat": false
+   "t": 12.96,
+   "bar": 13,
+   "pos": 0,
+   "downbeat": true
   },
   {
    "i": 27,
-   "t": 16.86,
-   "bar": 6,
-   "pos": 3,
+   "t": 13.42,
+   "bar": 13,
+   "pos": 1,
    "downbeat": false
   },
   {
    "i": 28,
-   "t": 17.5,
-   "bar": 7,
+   "t": 13.68,
+   "bar": 14,
    "pos": 0,
    "downbeat": true
   },
   {
    "i": 29,
-   "t": 18.12,
-   "bar": 7,
-   "pos": 1,
-   "downbeat": false
-  },
-  {
-   "i": 30,
-   "t": 18.76,
-   "bar": 7,
-   "pos": 2,
-   "downbeat": false
-  },
-  {
-   "i": 31,
-   "t": 19.36,
-   "bar": 7,
-   "pos": 3,
-   "downbeat": false
-  },
-  {
-   "i": 32,
-   "t": 20.0,
-   "bar": 8,
+   "t": 13.9,
+   "bar": 15,
    "pos": 0,
    "downbeat": true
   },
   {
-   "i": 33,
-   "t": 20.62,
-   "bar": 8,
+   "i": 30,
+   "t": 14.38,
+   "bar": 15,
    "pos": 1,
    "downbeat": false
   },
   {
-   "i": 34,
-   "t": 21.26,
-   "bar": 8,
-   "pos": 2,
+   "i": 31,
+   "t": 14.88,
+   "bar": 16,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 32,
+   "t": 15.34,
+   "bar": 16,
+   "pos": 1,
    "downbeat": false
   },
   {
+   "i": 33,
+   "t": 15.6,
+   "bar": 17,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 34,
+   "t": 15.84,
+   "bar": 18,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
    "i": 35,
-   "t": 21.86,
-   "bar": 8,
-   "pos": 3,
+   "t": 16.3,
+   "bar": 18,
+   "pos": 1,
    "downbeat": false
   },
   {
    "i": 36,
-   "t": 22.5,
-   "bar": 9,
+   "t": 16.58,
+   "bar": 19,
    "pos": 0,
    "downbeat": true
   },
   {
    "i": 37,
-   "t": 23.12,
-   "bar": 9,
+   "t": 16.78,
+   "bar": 20,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 38,
+   "t": 17.26,
+   "bar": 20,
    "pos": 1,
    "downbeat": false
   },
   {
-   "i": 38,
-   "t": 23.76,
-   "bar": 9,
-   "pos": 2,
-   "downbeat": false
-  },
-  {
    "i": 39,
-   "t": 24.36,
-   "bar": 9,
-   "pos": 3,
-   "downbeat": false
+   "t": 17.52,
+   "bar": 21,
+   "pos": 0,
+   "downbeat": true
   },
   {
    "i": 40,
-   "t": 25.0,
-   "bar": 10,
+   "t": 17.76,
+   "bar": 22,
    "pos": 0,
    "downbeat": true
   },
   {
    "i": 41,
-   "t": 25.62,
-   "bar": 10,
+   "t": 18.24,
+   "bar": 22,
    "pos": 1,
    "downbeat": false
   },
   {
    "i": 42,
-   "t": 26.26,
-   "bar": 10,
-   "pos": 2,
-   "downbeat": false
-  },
-  {
-   "i": 43,
-   "t": 26.86,
-   "bar": 10,
-   "pos": 3,
-   "downbeat": false
-  },
-  {
-   "i": 44,
-   "t": 27.5,
-   "bar": 11,
+   "t": 18.5,
+   "bar": 23,
    "pos": 0,
    "downbeat": true
   },
   {
-   "i": 45,
-   "t": 28.12,
-   "bar": 11,
+   "i": 43,
+   "t": 18.72,
+   "bar": 24,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 44,
+   "t": 18.98,
+   "bar": 24,
    "pos": 1,
    "downbeat": false
   },
   {
+   "i": 45,
+   "t": 19.2,
+   "bar": 25,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
    "i": 46,
-   "t": 28.76,
-   "bar": 11,
-   "pos": 2,
-   "downbeat": false
+   "t": 19.7,
+   "bar": 26,
+   "pos": 0,
+   "downbeat": true
   },
   {
    "i": 47,
-   "t": 29.38,
-   "bar": 11,
-   "pos": 3,
+   "t": 19.94,
+   "bar": 26,
+   "pos": 1,
    "downbeat": false
   },
   {
    "i": 48,
-   "t": 30.0,
-   "bar": 12,
+   "t": 20.2,
+   "bar": 27,
    "pos": 0,
    "downbeat": true
+  },
+  {
+   "i": 49,
+   "t": 20.42,
+   "bar": 27,
+   "pos": 1,
+   "downbeat": false
+  },
+  {
+   "i": 50,
+   "t": 20.66,
+   "bar": 28,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 51,
+   "t": 20.92,
+   "bar": 28,
+   "pos": 1,
+   "downbeat": false
+  },
+  {
+   "i": 52,
+   "t": 21.16,
+   "bar": 29,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 53,
+   "t": 21.4,
+   "bar": 29,
+   "pos": 1,
+   "downbeat": false
+  },
+  {
+   "i": 54,
+   "t": 21.66,
+   "bar": 30,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 55,
+   "t": 21.9,
+   "bar": 30,
+   "pos": 1,
+   "downbeat": false
+  },
+  {
+   "i": 56,
+   "t": 22.14,
+   "bar": 31,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 57,
+   "t": 22.38,
+   "bar": 31,
+   "pos": 1,
+   "downbeat": false
+  },
+  {
+   "i": 58,
+   "t": 22.62,
+   "bar": 32,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 59,
+   "t": 22.88,
+   "bar": 33,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 60,
+   "t": 23.12,
+   "bar": 34,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 61,
+   "t": 23.36,
+   "bar": 34,
+   "pos": 1,
+   "downbeat": false
+  },
+  {
+   "i": 62,
+   "t": 23.84,
+   "bar": 35,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 63,
+   "t": 24.32,
+   "bar": 35,
+   "pos": 1,
+   "downbeat": false
+  },
+  {
+   "i": 64,
+   "t": 24.8,
+   "bar": 36,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 65,
+   "t": 25.04,
+   "bar": 37,
+   "pos": 0,
+   "downbeat": true
+  },
+  {
+   "i": 66,
+   "t": 25.3,
+   "bar": 37,
+   "pos": 1,
+   "downbeat": false
   }
  ],
  "grid": {
   "subdiv": 4,
-  "n_slots": 192
+  "n_slots": 267
  },
  "tonic": {
-  "pc": 2,
-  "hz": 146.83,
-  "confidence": 0.909,
+  "pc": 4,
+  "hz": 164.81,
+  "confidence": 0.593,
   "method": "krumhansl_chroma"
  },
  "key": {
   "mode": "major",
   "allowed_pcs": [
-   2,
    4,
    6,
-   7,
+   8,
    9,
    11,
-   1
+   1,
+   3
   ],
-  "confidence": 0.909
+  "confidence": 0.593
  },
  "melody": {
   "source_by_section": {
-   "P1": "basic_pitch:other",
-   "P2": "basic_pitch:other"
+   "P1": "vocals",
+   "P2": "vocals",
+   "P3": "vocals",
+   "P4": "vocals",
+   "P5": "basic_pitch:other"
   },
   "notes": [
    {
     "id": 0,
-    "onset": 0.0116,
-    "offset": 0.6153,
-    "slot": 0,
-    "dur_slots": 4,
-    "midi": 74,
-    "cents": 0.0,
-    "conf": 0.7895029783248901,
+    "onset": 0.87,
+    "offset": 0.94,
+    "slot": 5,
+    "dur_slots": 1,
+    "midi": 70,
+    "cents": 45.4,
+    "conf": 0.0421627259680203,
     "ornament": null
    },
    {
     "id": 1,
-    "onset": 0.6153,
-    "offset": 1.2423,
-    "slot": 4,
-    "dur_slots": 4,
-    "midi": 76,
-    "cents": 0.0,
-    "conf": 0.763888955116272,
+    "onset": 0.94,
+    "offset": 1.0,
+    "slot": 6,
+    "dur_slots": 1,
+    "midi": 66,
+    "cents": 30.9,
+    "conf": 0.0433604766925176,
     "ornament": null
    },
    {
     "id": 2,
-    "onset": 1.2423,
-    "offset": 1.8808,
-    "slot": 8,
-    "dur_slots": 4,
-    "midi": 78,
-    "cents": 0.0,
-    "conf": 0.7771002650260925,
+    "onset": 1.7,
+    "offset": 1.81,
+    "slot": 12,
+    "dur_slots": 1,
+    "midi": 79,
+    "cents": 1.8,
+    "conf": 0.7888666174628518,
     "ornament": null
    },
    {
     "id": 3,
-    "onset": 1.8808,
-    "offset": 2.4974,
-    "slot": 12,
-    "dur_slots": 4,
-    "midi": 76,
-    "cents": 0.0,
-    "conf": 0.7710981369018555,
+    "onset": 1.81,
+    "offset": 1.94,
+    "slot": 13,
+    "dur_slots": 1,
+    "midi": 78,
+    "cents": -3.3,
+    "conf": 0.7108388932851645,
     "ornament": null
    },
    {
     "id": 4,
-    "onset": 2.4974,
-    "offset": 3.1128,
-    "slot": 16,
-    "dur_slots": 4,
-    "midi": 73,
-    "cents": 0.0,
-    "conf": 0.8072304129600525,
+    "onset": 1.94,
+    "offset": 2.07,
+    "slot": 14,
+    "dur_slots": 1,
+    "midi": 79,
+    "cents": -16.5,
+    "conf": 0.46205044938967776,
     "ornament": null
    },
    {
     "id": 5,
-    "onset": 3.1128,
-    "offset": 3.7513,
-    "slot": 20,
-    "dur_slots": 4,
-    "midi": 74,
-    "cents": 0.0,
-    "conf": 0.7403644919395447,
+    "onset": 2.07,
+    "offset": 2.21,
+    "slot": 15,
+    "dur_slots": 1,
+    "midi": 78,
+    "cents": -3.0,
+    "conf": 0.7738724776676723,
     "ornament": null
    },
    {
     "id": 6,
-    "onset": 3.7513,
-    "offset": 4.3679,
-    "slot": 24,
-    "dur_slots": 4,
+    "onset": 2.21,
+    "offset": 2.31,
+    "slot": 16,
+    "dur_slots": 1,
     "midi": 76,
-    "cents": 0.0,
-    "conf": 0.7310777306556702,
+    "cents": 17.1,
+    "conf": 0.328311650454998,
     "ornament": null
    },
    {
     "id": 7,
-    "onset": 4.3679,
-    "offset": 4.9949,
-    "slot": 28,
-    "dur_slots": 4,
-    "midi": 73,
-    "cents": 0.0,
-    "conf": 0.7831296324729919,
+    "onset": 2.32,
+    "offset": 2.45,
+    "slot": 17,
+    "dur_slots": 1,
+    "midi": 78,
+    "cents": -2.5,
+    "conf": 0.6806238717757739,
     "ornament": null
    },
    {
     "id": 8,
-    "onset": 4.9949,
-    "offset": 5.6218,
-    "slot": 32,
-    "dur_slots": 4,
-    "midi": 71,
-    "cents": 0.0,
-    "conf": 0.785169243812561,
+    "onset": 2.45,
+    "offset": 2.56,
+    "slot": 18,
+    "dur_slots": 1,
+    "midi": 76,
+    "cents": -0.5,
+    "conf": 0.7725946984507821,
     "ornament": null
    },
    {
     "id": 9,
-    "onset": 5.6218,
-    "offset": 6.2384,
-    "slot": 36,
-    "dur_slots": 4,
-    "midi": 73,
-    "cents": 0.0,
-    "conf": 0.7929728627204895,
+    "onset": 2.56,
+    "offset": 2.69,
+    "slot": 19,
+    "dur_slots": 1,
+    "midi": 78,
+    "cents": -1.7,
+    "conf": 0.7243414842165433,
     "ornament": null
    },
    {
     "id": 10,
-    "onset": 6.2384,
-    "offset": 6.877,
-    "slot": 40,
-    "dur_slots": 4,
-    "midi": 74,
-    "cents": 0.0,
-    "conf": 0.7631282806396484,
+    "onset": 2.69,
+    "offset": 2.79,
+    "slot": 20,
+    "dur_slots": 1,
+    "midi": 79,
+    "cents": -2.4,
+    "conf": 0.8118232965469361,
     "ornament": null
    },
    {
     "id": 11,
-    "onset": 6.877,
-    "offset": 7.4807,
-    "slot": 44,
-    "dur_slots": 4,
-    "midi": 71,
-    "cents": 0.0,
-    "conf": 0.7607028484344482,
+    "onset": 2.79,
+    "offset": 2.92,
+    "slot": 21,
+    "dur_slots": 1,
+    "midi": 78,
+    "cents": -11.0,
+    "conf": 0.6992162695297828,
     "ornament": null
    },
    {
     "id": 12,
-    "onset": 7.4807,
-    "offset": 8.1089,
-    "slot": 48,
-    "dur_slots": 4,
-    "midi": 67,
-    "cents": 0.0,
-    "conf": 0.7939566969871521,
+    "onset": 2.92,
+    "offset": 3.06,
+    "slot": 22,
+    "dur_slots": 1,
+    "midi": 76,
+    "cents": 2.6,
+    "conf": 0.7457728002752576,
     "ornament": null
    },
    {
     "id": 13,
-    "onset": 8.1089,
-    "offset": 8.7474,
-    "slot": 52,
-    "dur_slots": 4,
-    "midi": 69,
-    "cents": 0.0,
-    "conf": 0.7430227994918823,
+    "onset": 3.06,
+    "offset": 3.22,
+    "slot": 23,
+    "dur_slots": 1,
+    "midi": 79,
+    "cents": -6.3,
+    "conf": 0.602867622859776,
     "ornament": null
    },
    {
     "id": 14,
-    "onset": 8.7474,
-    "offset": 9.3744,
-    "slot": 56,
-    "dur_slots": 4,
-    "midi": 71,
-    "cents": 0.0,
-    "conf": 0.8017876148223877,
+    "onset": 3.27,
+    "offset": 3.39,
+    "slot": 25,
+    "dur_slots": 1,
+    "midi": 76,
+    "cents": 0.1,
+    "conf": 0.4450602661818266,
     "ornament": null
    },
    {
     "id": 15,
-    "onset": 9.3744,
-    "offset": 9.991,
-    "slot": 60,
-    "dur_slots": 4,
-    "midi": 74,
-    "cents": 0.0,
-    "conf": 0.7006406188011169,
+    "onset": 3.44,
+    "offset": 3.5,
+    "slot": 26,
+    "dur_slots": 1,
+    "midi": 79,
+    "cents": -0.8,
+    "conf": 0.5046721243609985,
     "ornament": null
    },
    {
     "id": 16,
-    "onset": 9.991,
-    "offset": 10.6179,
-    "slot": 64,
-    "dur_slots": 4,
-    "midi": 74,
-    "cents": 0.0,
-    "conf": 0.7940788865089417,
+    "onset": 3.63,
+    "offset": 3.81,
+    "slot": 27,
+    "dur_slots": 2,
+    "midi": 78,
+    "cents": -2.6,
+    "conf": 0.6478074606921937,
     "ornament": null
    },
    {
     "id": 17,
-    "onset": 10.6179,
-    "offset": 11.2449,
-    "slot": 68,
-    "dur_slots": 4,
+    "onset": 3.82,
+    "offset": 3.94,
+    "slot": 29,
+    "dur_slots": 1,
     "midi": 76,
-    "cents": 0.0,
-    "conf": 0.7551661133766174,
+    "cents": 1.1,
+    "conf": 0.7575787877043089,
     "ornament": null
    },
    {
     "id": 18,
-    "onset": 11.2449,
-    "offset": 11.8834,
-    "slot": 72,
-    "dur_slots": 4,
+    "onset": 3.94,
+    "offset": 4.07,
+    "slot": 30,
+    "dur_slots": 1,
     "midi": 78,
-    "cents": 0.0,
-    "conf": 0.7788398265838623,
+    "cents": -2.8,
+    "conf": 0.6652054603283222,
     "ornament": null
    },
    {
     "id": 19,
-    "onset": 11.8834,
-    "offset": 12.4884,
-    "slot": 76,
-    "dur_slots": 4,
+    "onset": 4.07,
+    "offset": 4.21,
+    "slot": 31,
+    "dur_slots": 1,
     "midi": 76,
-    "cents": 0.0,
-    "conf": 0.7383402585983276,
+    "cents": -32.5,
+    "conf": 0.5809909246329751,
     "ornament": null
    },
    {
     "id": 20,
-    "onset": 12.4884,
-    "offset": 13.1038,
-    "slot": 80,
-    "dur_slots": 4,
-    "midi": 73,
-    "cents": 0.0,
-    "conf": 0.8150075674057007,
+    "onset": 4.21,
+    "offset": 4.3,
+    "slot": 32,
+    "dur_slots": 1,
+    "midi": 74,
+    "cents": -6.7,
+    "conf": 0.2760382294654846,
     "ornament": null
    },
    {
     "id": 21,
-    "onset": 13.7539,
-    "offset": 14.3589,
-    "slot": 88,
-    "dur_slots": 4,
+    "onset": 4.3,
+    "offset": 4.42,
+    "slot": 33,
+    "dur_slots": 1,
     "midi": 76,
-    "cents": 0.0,
-    "conf": 0.7111607193946838,
+    "cents": -6.6,
+    "conf": 0.8171760986248652,
     "ornament": null
    },
    {
     "id": 22,
-    "onset": 14.3589,
-    "offset": 14.9975,
-    "slot": 92,
-    "dur_slots": 4,
-    "midi": 73,
-    "cents": 0.0,
-    "conf": 0.8011234402656555,
+    "onset": 4.42,
+    "offset": 4.51,
+    "slot": 34,
+    "dur_slots": 1,
+    "midi": 74,
+    "cents": -0.9,
+    "conf": 0.6997591091526879,
     "ornament": null
    },
    {
     "id": 23,
-    "onset": 14.9975,
-    "offset": 15.6244,
-    "slot": 96,
-    "dur_slots": 4,
-    "midi": 71,
-    "cents": 0.0,
-    "conf": 0.8120527863502502,
+    "onset": 4.51,
+    "offset": 4.63,
+    "slot": 35,
+    "dur_slots": 1,
+    "midi": 76,
+    "cents": -6.3,
+    "conf": 0.6261276751756668,
     "ornament": null
    },
    {
     "id": 24,
-    "onset": 15.6244,
-    "offset": 16.241,
-    "slot": 100,
-    "dur_slots": 4,
-    "midi": 73,
-    "cents": 0.0,
-    "conf": 0.7966258525848389,
+    "onset": 4.63,
+    "offset": 4.75,
+    "slot": 36,
+    "dur_slots": 1,
+    "midi": 78,
+    "cents": -5.1,
+    "conf": 0.6575691352287928,
     "ornament": null
    },
    {
     "id": 25,
-    "onset": 16.241,
-    "offset": 16.868,
-    "slot": 104,
-    "dur_slots": 4,
-    "midi": 74,
-    "cents": 0.0,
-    "conf": 0.7656965851783752,
+    "onset": 4.75,
+    "offset": 4.9,
+    "slot": 37,
+    "dur_slots": 1,
+    "midi": 76,
+    "cents": -1.3,
+    "conf": 0.734648483991623,
     "ornament": null
    },
    {
     "id": 26,
-    "onset": 16.868,
-    "offset": 17.4949,
-    "slot": 108,
-    "dur_slots": 4,
-    "midi": 71,
-    "cents": 0.0,
-    "conf": 0.7528821229934692,
+    "onset": 4.9,
+    "offset": 5.01,
+    "slot": 38,
+    "dur_slots": 1,
+    "midi": 74,
+    "cents": 1.2,
+    "conf": 0.2721736722371795,
     "ornament": null
    },
    {
     "id": 27,
-    "onset": 17.4949,
-    "offset": 18.1231,
-    "slot": 112,
-    "dur_slots": 4,
-    "midi": 67,
-    "cents": 0.0,
-    "conf": 0.8053160309791565,
+    "onset": 5.02,
+    "offset": 5.15,
+    "slot": 39,
+    "dur_slots": 1,
+    "midi": 78,
+    "cents": -5.6,
+    "conf": 0.6654424326351056,
     "ornament": null
    },
    {
     "id": 28,
-    "onset": 18.1231,
-    "offset": 18.7501,
-    "slot": 116,
-    "dur_slots": 4,
-    "midi": 69,
-    "cents": 0.0,
-    "conf": 0.7311042547225952,
+    "onset": 5.15,
+    "offset": 5.23,
+    "slot": 40,
+    "dur_slots": 1,
+    "midi": 76,
+    "cents": 9.8,
+    "conf": 0.2215020996518433,
     "ornament": null
    },
    {
     "id": 29,
-    "onset": 18.7501,
-    "offset": 19.377,
-    "slot": 120,
-    "dur_slots": 4,
-    "midi": 71,
-    "cents": 0.0,
-    "conf": 0.7826305031776428,
+    "onset": 5.26,
+    "offset": 5.36,
+    "slot": 41,
+    "dur_slots": 1,
+    "midi": 74,
+    "cents": -7.0,
+    "conf": 0.6333194456994533,
     "ornament": null
    },
    {
     "id": 30,
-    "onset": 19.9936,
-    "offset": 20.6205,
-    "slot": 128,
-    "dur_slots": 4,
-    "midi": 74,
-    "cents": 0.0,
-    "conf": 0.7947601079940796,
+    "onset": 5.37,
+    "offset": 5.51,
+    "slot": 42,
+    "dur_slots": 1,
+    "midi": 78,
+    "cents": -8.0,
+    "conf": 0.5994255329881396,
     "ornament": null
    },
    {
     "id": 31,
-    "onset": 20.6205,
-    "offset": 21.2475,
-    "slot": 132,
-    "dur_slots": 4,
-    "midi": 76,
-    "cents": 0.0,
-    "conf": 0.7697232365608215,
+    "onset": 5.53,
+    "offset": 5.66,
+    "slot": 43,
+    "dur_slots": 1,
+    "midi": 74,
+    "cents": 4.9,
+    "conf": 0.7190089366183832,
     "ornament": null
    },
    {
     "id": 32,
-    "onset": 21.2475,
-    "offset": 21.8641,
-    "slot": 136,
-    "dur_slots": 4,
-    "midi": 78,
-    "cents": 0.0,
-    "conf": 0.7709810733795166,
+    "onset": 5.66,
+    "offset": 5.79,
+    "slot": 44,
+    "dur_slots": 1,
+    "midi": 76,
+    "cents": 2.1,
+    "conf": 0.8654638391274673,
     "ornament": null
    },
    {
     "id": 33,
-    "onset": 21.8641,
-    "offset": 22.491,
-    "slot": 140,
-    "dur_slots": 4,
-    "midi": 76,
-    "cents": 0.0,
-    "conf": 0.7534219026565552,
+    "onset": 5.8,
+    "offset": 5.9,
+    "slot": 45,
+    "dur_slots": 1,
+    "midi": 74,
+    "cents": -0.1,
+    "conf": 0.852010190486908,
     "ornament": null
    },
    {
     "id": 34,
-    "onset": 22.491,
-    "offset": 23.118,
-    "slot": 144,
-    "dur_slots": 4,
-    "midi": 73,
-    "cents": 0.0,
-    "conf": 0.8105730414390564,
+    "onset": 5.91,
+    "offset": 6.05,
+    "slot": 46,
+    "dur_slots": 1,
+    "midi": 76,
+    "cents": -0.3,
+    "conf": 0.8099825509956905,
     "ornament": null
    },
    {
     "id": 35,
-    "onset": 23.118,
-    "offset": 23.7449,
-    "slot": 148,
-    "dur_slots": 4,
+    "onset": 6.05,
+    "offset": 6.23,
+    "slot": 47,
+    "dur_slots": 2,
     "midi": 74,
-    "cents": 0.0,
-    "conf": 0.7424986958503723,
+    "cents": -10.7,
+    "conf": 0.43615029586686027,
     "ornament": null
    },
    {
     "id": 36,
-    "onset": 23.7449,
-    "offset": 24.3615,
-    "slot": 152,
-    "dur_slots": 4,
-    "midi": 76,
-    "cents": 0.0,
-    "conf": 0.7157906889915466,
+    "onset": 6.27,
+    "offset": 6.39,
+    "slot": 49,
+    "dur_slots": 1,
+    "midi": 74,
+    "cents": -6.1,
+    "conf": 0.717855928465724,
     "ornament": null
    },
    {
     "id": 37,
-    "onset": 24.3615,
-    "offset": 25.0001,
-    "slot": 156,
-    "dur_slots": 4,
-    "midi": 73,
-    "cents": 0.0,
-    "conf": 0.793921709060669,
+    "onset": 6.4,
+    "offset": 6.51,
+    "slot": 50,
+    "dur_slots": 1,
+    "midi": 72,
+    "cents": 0.3,
+    "conf": 0.47804083133285696,
     "ornament": null
    },
    {
     "id": 38,
-    "onset": 25.0001,
-    "offset": 25.627,
-    "slot": 160,
-    "dur_slots": 4,
-    "midi": 71,
-    "cents": 0.0,
-    "conf": 0.7935624718666077,
+    "onset": 6.51,
+    "offset": 6.62,
+    "slot": 51,
+    "dur_slots": 1,
+    "midi": 74,
+    "cents": -6.0,
+    "conf": 0.6525999314405702,
     "ornament": null
    },
    {
     "id": 39,
-    "onset": 26.2436,
-    "offset": 26.8706,
-    "slot": 168,
-    "dur_slots": 4,
-    "midi": 74,
-    "cents": 0.0,
-    "conf": 0.7655069231987,
+    "onset": 6.62,
+    "offset": 6.76,
+    "slot": 52,
+    "dur_slots": 1,
+    "midi": 76,
+    "cents": -2.5,
+    "conf": 0.8335718427385602,
     "ornament": null
    },
    {
     "id": 40,
-    "onset": 26.8706,
-    "offset": 27.4975,
-    "slot": 172,
-    "dur_slots": 4,
-    "midi": 71,
-    "cents": 0.0,
-    "conf": 0.7831400036811829,
+    "onset": 6.76,
+    "offset": 6.92,
+    "slot": 53,
+    "dur_slots": 1,
+    "midi": 74,
+    "cents": -3.4,
+    "conf": 0.6100491667166352,
     "ornament": null
    },
    {
     "id": 41,
-    "onset": 27.4975,
-    "offset": 28.1025,
-    "slot": 176,
-    "dur_slots": 4,
-    "midi": 67,
-    "cents": 0.0,
-    "conf": 0.8130273222923279,
+    "onset": 6.92,
+    "offset": 7.14,
+    "slot": 54,
+    "dur_slots": 2,
+    "midi": 76,
+    "cents": -7.3,
+    "conf": 0.5369042608548295,
     "ornament": null
    },
    {
     "id": 42,
-    "onset": 28.1025,
-    "offset": 28.7411,
-    "slot": 180,
-    "dur_slots": 4,
-    "midi": 69,
-    "cents": 0.0,
-    "conf": 0.7433362603187561,
+    "onset": 7.24,
+    "offset": 7.43,
+    "slot": 57,
+    "dur_slots": 1,
+    "midi": 72,
+    "cents": -8.3,
+    "conf": 0.7689120691073569,
     "ornament": null
    },
    {
     "id": 43,
-    "onset": 28.7411,
-    "offset": 29.368,
-    "slot": 184,
-    "dur_slots": 4,
+    "onset": 7.43,
+    "offset": 7.5,
+    "slot": 58,
+    "dur_slots": 1,
     "midi": 71,
-    "cents": 0.0,
-    "conf": 0.7961206436157227,
+    "cents": -14.5,
+    "conf": 0.5957201506410327,
     "ornament": null
    },
    {
     "id": 44,
-    "onset": 29.368,
-    "offset": 29.5189,
-    "slot": 188,
+    "onset": 7.5,
+    "offset": 7.73,
+    "slot": 59,
+    "dur_slots": 2,
+    "midi": 69,
+    "cents": -7.8,
+    "conf": 0.4490012294896271,
+    "ornament": null
+   },
+   {
+    "id": 45,
+    "onset": 7.79,
+    "offset": 8.06,
+    "slot": 61,
+    "dur_slots": 3,
+    "midi": 69,
+    "cents": 17.5,
+    "conf": 0.13587309358020624,
+    "ornament": null
+   },
+   {
+    "id": 46,
+    "onset": 8.2,
+    "offset": 8.34,
+    "slot": 65,
     "dur_slots": 1,
-    "midi": 93,
-    "cents": 0.0,
-    "conf": 0.26240846514701843,
+    "midi": 69,
+    "cents": 22.3,
+    "conf": 0.08760322098221097,
+    "ornament": null
+   },
+   {
+    "id": 47,
+    "onset": 8.37,
+    "offset": 8.59,
+    "slot": 66,
+    "dur_slots": 2,
+    "midi": 71,
+    "cents": -2.8,
+    "conf": 0.1391002745790915,
+    "ornament": null
+   },
+   {
+    "id": 48,
+    "onset": 8.59,
+    "offset": 8.75,
+    "slot": 68,
+    "dur_slots": 1,
+    "midi": 72,
+    "cents": -12.3,
+    "conf": 0.20351890148594975,
+    "ornament": null
+   },
+   {
+    "id": 49,
+    "onset": 8.75,
+    "offset": 8.82,
+    "slot": 69,
+    "dur_slots": 1,
+    "midi": 71,
+    "cents": -8.2,
+    "conf": 0.6007602853434426,
+    "ornament": null
+   },
+   {
+    "id": 50,
+    "onset": 8.82,
+    "offset": 8.94,
+    "slot": 70,
+    "dur_slots": 1,
+    "midi": 69,
+    "cents": -3.8,
+    "conf": 0.77557323127985,
+    "ornament": null
+   },
+   {
+    "id": 51,
+    "onset": 8.94,
+    "offset": 9.11,
+    "slot": 71,
+    "dur_slots": 1,
+    "midi": 71,
+    "cents": -0.6,
+    "conf": 0.7228456954745686,
+    "ornament": null
+   },
+   {
+    "id": 52,
+    "onset": 9.11,
+    "offset": 9.17,
+    "slot": 72,
+    "dur_slots": 1,
+    "midi": 74,
+    "cents": -6.5,
+    "conf": 0.3582637856403987,
+    "ornament": null
+   },
+   {
+    "id": 53,
+    "onset": 9.17,
+    "offset": 9.29,
+    "slot": 73,
+    "dur_slots": 1,
+    "midi": 72,
+    "cents": 3.3,
+    "conf": 0.789044496913751,
+    "ornament": null
+   },
+   {
+    "id": 54,
+    "onset": 9.29,
+    "offset": 9.46,
+    "slot": 74,
+    "dur_slots": 1,
+    "midi": 71,
+    "cents": 0.8,
+    "conf": 0.6266941583770163,
+    "ornament": null
+   },
+   {
+    "id": 55,
+    "onset": 9.63,
+    "offset": 9.74,
+    "slot": 77,
+    "dur_slots": 1,
+    "midi": 70,
+    "cents": -13.3,
+    "conf": 0.08034456555138934,
+    "ornament": null
+   },
+   {
+    "id": 56,
+    "onset": 9.83,
+    "offset": 9.89,
+    "slot": 78,
+    "dur_slots": 1,
+    "midi": 69,
+    "cents": -46.1,
+    "conf": 0.08631498118241628,
+    "ornament": null
+   },
+   {
+    "id": 57,
+    "onset": 10.79,
+    "offset": 10.93,
+    "slot": 86,
+    "dur_slots": 1,
+    "midi": 71,
+    "cents": 1.9,
+    "conf": 0.1448654125311545,
+    "ornament": null
+   },
+   {
+    "id": 58,
+    "onset": 11.51,
+    "offset": 11.6,
+    "slot": 92,
+    "dur_slots": 1,
+    "midi": 71,
+    "cents": -17.4,
+    "conf": 0.0589644999967681,
+    "ornament": null
+   },
+   {
+    "id": 59,
+    "onset": 11.67,
+    "offset": 11.8,
+    "slot": 93,
+    "dur_slots": 1,
+    "midi": 69,
+    "cents": 38.0,
+    "conf": 0.04734696619785749,
+    "ornament": null
+   },
+   {
+    "id": 60,
+    "onset": 11.8,
+    "offset": 11.9,
+    "slot": 94,
+    "dur_slots": 1,
+    "midi": 70,
+    "cents": 27.5,
+    "conf": 0.1056416293606162,
+    "ornament": null
+   },
+   {
+    "id": 61,
+    "onset": 12.53,
+    "offset": 12.7,
+    "slot": 100,
+    "dur_slots": 2,
+    "midi": 65,
+    "cents": -18.6,
+    "conf": 0.22677098433761037,
+    "ornament": null
+   },
+   {
+    "id": 62,
+    "onset": 13.11,
+    "offset": 13.18,
+    "slot": 105,
+    "dur_slots": 1,
+    "midi": 57,
+    "cents": -5.6,
+    "conf": 0.1329441682568618,
+    "ornament": null
+   },
+   {
+    "id": 63,
+    "onset": 17.24,
+    "offset": 17.42,
+    "slot": 152,
+    "dur_slots": 2,
+    "midi": 64,
+    "cents": 43.5,
+    "conf": 0.2574176142613093,
+    "ornament": null
+   },
+   {
+    "id": 64,
+    "onset": 17.42,
+    "offset": 17.49,
+    "slot": 154,
+    "dur_slots": 2,
+    "midi": 66,
+    "cents": -20.3,
+    "conf": 0.10653028371078628,
+    "ornament": null
+   },
+   {
+    "id": 65,
+    "onset": 17.6,
+    "offset": 17.72,
+    "slot": 157,
+    "dur_slots": 2,
+    "midi": 62,
+    "cents": 7.5,
+    "conf": 0.4700644289453824,
+    "ornament": null
+   },
+   {
+    "id": 66,
+    "onset": 18.2,
+    "offset": 18.26,
+    "slot": 164,
+    "dur_slots": 1,
+    "midi": 61,
+    "cents": 39.7,
+    "conf": 0.11449525939921538,
+    "ornament": null
+   },
+   {
+    "id": 67,
+    "onset": 18.3,
+    "offset": 18.38,
+    "slot": 165,
+    "dur_slots": 1,
+    "midi": 62,
+    "cents": -28.3,
+    "conf": 0.05623269360512495,
+    "ornament": null
+   },
+   {
+    "id": 68,
+    "onset": 18.53,
+    "offset": 18.68,
+    "slot": 169,
+    "dur_slots": 2,
+    "midi": 65,
+    "cents": -9.1,
+    "conf": 0.4742814302444458,
+    "ornament": null
+   },
+   {
+    "id": 69,
+    "onset": 18.68,
+    "offset": 18.94,
+    "slot": 171,
+    "dur_slots": 4,
+    "midi": 66,
+    "cents": -16.0,
+    "conf": 0.8000272830518392,
+    "ornament": null
+   },
+   {
+    "id": 70,
+    "onset": 19.35,
+    "offset": 19.62,
+    "slot": 181,
+    "dur_slots": 2,
+    "midi": 71,
+    "cents": -31.2,
+    "conf": 0.11319829785713444,
+    "ornament": null
+   },
+   {
+    "id": 71,
+    "onset": 20.33,
+    "offset": 20.46,
+    "slot": 194,
+    "dur_slots": 3,
+    "midi": 52,
+    "cents": 40.1,
+    "conf": 0.0484279660651317,
+    "ornament": null
+   },
+   {
+    "id": 72,
+    "onset": 20.62,
+    "offset": 20.77,
+    "slot": 199,
+    "dur_slots": 3,
+    "midi": 52,
+    "cents": 17.5,
+    "conf": 0.05891839737693469,
+    "ornament": null
+   },
+   {
+    "id": 73,
+    "onset": 20.77,
+    "offset": 20.87,
+    "slot": 202,
+    "dur_slots": 1,
+    "midi": 64,
+    "cents": 12.4,
+    "conf": 0.06538612805306912,
+    "ornament": null
+   },
+   {
+    "id": 74,
+    "onset": 21.35,
+    "offset": 21.44,
+    "slot": 211,
+    "dur_slots": 2,
+    "midi": 66,
+    "cents": -22.1,
+    "conf": 0.04963045546578036,
+    "ornament": null
+   },
+   {
+    "id": 75,
+    "onset": 23.11,
+    "offset": 23.25,
+    "slot": 240,
+    "dur_slots": 2,
+    "midi": 51,
+    "cents": 13.6,
+    "conf": 0.33533099400145666,
+    "ornament": null
+   },
+   {
+    "id": 76,
+    "onset": 23.25,
+    "offset": 23.49,
+    "slot": 242,
+    "dur_slots": 3,
+    "midi": 62,
+    "cents": 13.7,
+    "conf": 0.24257093016058207,
+    "ornament": null
+   },
+   {
+    "id": 77,
+    "onset": 24.26,
+    "offset": 24.49,
+    "slot": 252,
+    "dur_slots": 1,
+    "midi": 71,
+    "cents": 29.0,
+    "conf": 0.04308223848541578,
+    "ornament": null
+   },
+   {
+    "id": 78,
+    "onset": 24.49,
+    "offset": 24.59,
+    "slot": 253,
+    "dur_slots": 1,
+    "midi": 72,
+    "cents": 3.5,
+    "conf": 0.12270384468138218,
     "ornament": null
    }
   ]
@@ -902,442 +1405,31 @@
  "chords": [
   {
    "start": 0.0,
-   "end": 2.5078,
+   "end": 25.4723,
    "slot": 0,
-   "dur_slots": 16,
-   "label": "D:maj",
-   "root_pc": 2,
-   "quality": "maj",
-   "bass_pc": 2,
-   "pcs": [
-    2,
-    6,
-    9
-   ],
-   "confidence": 0.886
-  },
-  {
-   "start": 2.5078,
-   "end": 4.9691,
-   "slot": 16,
-   "dur_slots": 16,
-   "label": "A:maj",
-   "root_pc": 9,
-   "quality": "maj",
-   "bass_pc": 9,
-   "pcs": [
-    9,
-    1,
-    4
-   ],
-   "confidence": 0.935
-  },
-  {
-   "start": 4.9691,
-   "end": 7.4536,
-   "slot": 32,
-   "dur_slots": 16,
-   "label": "B:min",
-   "root_pc": 11,
-   "quality": "min",
-   "bass_pc": 11,
-   "pcs": [
-    11,
-    2,
-    6
-   ],
-   "confidence": 0.901
-  },
-  {
-   "start": 7.4536,
-   "end": 10.0078,
-   "slot": 48,
-   "dur_slots": 16,
-   "label": "G:maj",
-   "root_pc": 7,
-   "quality": "maj",
-   "bass_pc": 7,
-   "pcs": [
-    7,
-    11,
-    2
-   ],
-   "confidence": 0.92
-  },
-  {
-   "start": 10.0078,
-   "end": 12.4923,
-   "slot": 64,
-   "dur_slots": 16,
-   "label": "D:maj",
-   "root_pc": 2,
-   "quality": "maj",
-   "bass_pc": 2,
-   "pcs": [
-    2,
-    6,
-    9
-   ],
-   "confidence": 0.884
-  },
-  {
-   "start": 12.4923,
-   "end": 14.9769,
-   "slot": 80,
-   "dur_slots": 16,
-   "label": "A:maj",
-   "root_pc": 9,
-   "quality": "maj",
-   "bass_pc": 9,
-   "pcs": [
-    9,
-    1,
-    4
-   ],
-   "confidence": 0.934
-  },
-  {
-   "start": 14.9769,
-   "end": 17.4614,
-   "slot": 96,
-   "dur_slots": 16,
-   "label": "B:min",
-   "root_pc": 11,
-   "quality": "min",
-   "bass_pc": 11,
-   "pcs": [
-    11,
-    2,
-    6
-   ],
-   "confidence": 0.903
-  },
-  {
-   "start": 17.4614,
-   "end": 19.9924,
-   "slot": 112,
-   "dur_slots": 16,
-   "label": "G:maj",
-   "root_pc": 7,
-   "quality": "maj",
-   "bass_pc": 7,
-   "pcs": [
-    7,
-    11,
-    2
-   ],
-   "confidence": 0.92
-  },
-  {
-   "start": 19.9924,
-   "end": 22.4769,
-   "slot": 128,
-   "dur_slots": 16,
-   "label": "D:maj",
-   "root_pc": 2,
-   "quality": "maj",
-   "bass_pc": 2,
-   "pcs": [
-    2,
-    6,
-    9
-   ],
-   "confidence": 0.886
-  },
-  {
-   "start": 22.4769,
-   "end": 24.9615,
-   "slot": 144,
-   "dur_slots": 16,
-   "label": "A:maj",
-   "root_pc": 9,
-   "quality": "maj",
-   "bass_pc": 9,
-   "pcs": [
-    9,
-    1,
-    4
-   ],
-   "confidence": 0.934
-  },
-  {
-   "start": 24.9615,
-   "end": 27.4692,
-   "slot": 160,
-   "dur_slots": 16,
-   "label": "B:min",
-   "root_pc": 11,
-   "quality": "min",
-   "bass_pc": 11,
-   "pcs": [
-    11,
-    2,
-    6
-   ],
-   "confidence": 0.901
-  },
-  {
-   "start": 27.4692,
-   "end": 30.0002,
-   "slot": 176,
-   "dur_slots": 16,
-   "label": "G:maj",
-   "root_pc": 7,
-   "quality": "maj",
-   "bass_pc": 7,
-   "pcs": [
-    7,
-    11,
-    2
-   ],
-   "confidence": 0.922
+   "dur_slots": 267,
+   "label": "N",
+   "root_pc": null,
+   "quality": "N",
+   "bass_pc": null,
+   "pcs": [],
+   "confidence": 0.7
   }
  ],
  "bass": [
   {
-   "onset": 0.0116,
-   "offset": 0.8011,
+   "onset": 0.2786,
+   "offset": 0.5805,
    "slot": 0,
-   "midi": 38,
-   "conf": 0.6925151944160461
+   "midi": 34,
+   "conf": 0.36535704135894775
   },
   {
-   "onset": 1.0217,
-   "offset": 1.2307,
-   "slot": 7,
-   "midi": 38,
-   "conf": 0.4180271625518799
-  },
-  {
-   "onset": 1.2423,
-   "offset": 2.0679,
-   "slot": 8,
-   "midi": 38,
-   "conf": 0.6849644184112549
-  },
-  {
-   "onset": 2.4974,
-   "offset": 3.194,
-   "slot": 16,
-   "midi": 33,
-   "conf": 0.7266417741775513
-  },
-  {
-   "onset": 3.612,
-   "offset": 3.7513,
-   "slot": 23,
-   "midi": 33,
-   "conf": 0.3229576647281647
-  },
-  {
-   "onset": 3.7513,
-   "offset": 4.5421,
-   "slot": 24,
-   "midi": 33,
-   "conf": 0.685551106929779
-  },
-  {
-   "onset": 4.9949,
-   "offset": 5.7495,
-   "slot": 32,
-   "midi": 35,
-   "conf": 0.7033582329750061
-  },
-  {
-   "onset": 6.2384,
-   "offset": 6.935,
-   "slot": 40,
-   "midi": 35,
-   "conf": 0.7445892691612244
-  },
-  {
-   "onset": 7.1208,
-   "offset": 7.4691,
-   "slot": 46,
-   "midi": 31,
-   "conf": 0.3902268707752228
-  },
-  {
-   "onset": 7.4807,
-   "offset": 8.2018,
-   "slot": 48,
-   "midi": 31,
-   "conf": 0.7185524702072144
-  },
-  {
-   "onset": 8.3875,
-   "offset": 8.7126,
-   "slot": 54,
-   "midi": 31,
-   "conf": 0.43331819772720337
-  },
-  {
-   "onset": 8.7242,
-   "offset": 9.6646,
-   "slot": 56,
-   "midi": 31,
-   "conf": 0.6470964550971985
-  },
-  {
-   "onset": 9.1074,
-   "offset": 9.2931,
-   "slot": 58,
-   "midi": 43,
-   "conf": 0.35828638076782227
-  },
-  {
-   "onset": 9.991,
-   "offset": 10.8269,
-   "slot": 64,
-   "midi": 38,
-   "conf": 0.6855213642120361
-  },
-  {
-   "onset": 11.1056,
-   "offset": 11.2449,
-   "slot": 71,
-   "midi": 38,
-   "conf": 0.3720664083957672
-  },
-  {
-   "onset": 11.2449,
-   "offset": 12.0589,
-   "slot": 72,
-   "midi": 38,
-   "conf": 0.6830436587333679
-  },
-  {
-   "onset": 12.5,
-   "offset": 13.1966,
-   "slot": 80,
-   "midi": 33,
-   "conf": 0.7281509041786194
-  },
-  {
-   "onset": 13.7423,
-   "offset": 14.5563,
-   "slot": 88,
-   "midi": 33,
-   "conf": 0.6838048696517944
-  },
-  {
-   "onset": 14.9975,
-   "offset": 15.6825,
-   "slot": 96,
-   "midi": 35,
-   "conf": 0.740803599357605
-  },
-  {
-   "onset": 16.241,
-   "offset": 16.926,
-   "slot": 104,
-   "midi": 35,
-   "conf": 0.740964949131012
-  },
-  {
-   "onset": 17.135,
-   "offset": 17.4717,
-   "slot": 110,
-   "midi": 31,
-   "conf": 0.38648438453674316
-  },
-  {
-   "onset": 17.4833,
-   "offset": 18.5991,
-   "slot": 112,
-   "midi": 31,
-   "conf": 0.6188750863075256
-  },
-  {
-   "onset": 18.5991,
-   "offset": 18.7849,
-   "slot": 119,
-   "midi": 31,
-   "conf": 0.4017932415008545
-  },
-  {
-   "onset": 18.7849,
-   "offset": 19.6905,
-   "slot": 120,
-   "midi": 31,
-   "conf": 0.6561926007270813
-  },
-  {
-   "onset": 19.9936,
-   "offset": 20.8063,
-   "slot": 128,
-   "midi": 38,
-   "conf": 0.6971344947814941
-  },
-  {
-   "onset": 20.9921,
-   "offset": 21.2359,
-   "slot": 134,
-   "midi": 38,
-   "conf": 0.4287835955619812
-  },
-  {
-   "onset": 21.2475,
-   "offset": 22.0615,
-   "slot": 136,
-   "midi": 38,
-   "conf": 0.6858662366867065
-  },
-  {
-   "onset": 22.491,
-   "offset": 23.2225,
-   "slot": 144,
-   "midi": 33,
-   "conf": 0.7150528430938721
-  },
-  {
-   "onset": 23.6172,
-   "offset": 23.7565,
-   "slot": 151,
-   "midi": 33,
-   "conf": 0.3692958652973175
-  },
-  {
-   "onset": 23.7565,
-   "offset": 24.5937,
-   "slot": 152,
-   "midi": 33,
-   "conf": 0.6694956421852112
-  },
-  {
-   "onset": 25.0001,
-   "offset": 25.7315,
-   "slot": 160,
-   "midi": 35,
-   "conf": 0.7177369594573975
-  },
-  {
-   "onset": 26.2436,
-   "offset": 26.9286,
-   "slot": 168,
-   "midi": 35,
-   "conf": 0.73847496509552
-  },
-  {
-   "onset": 27.1028,
-   "offset": 27.4743,
-   "slot": 174,
-   "midi": 31,
-   "conf": 0.4543481469154358
-  },
-  {
-   "onset": 27.4859,
-   "offset": 28.7294,
-   "slot": 176,
-   "midi": 31,
-   "conf": 0.587186872959137
-  },
-  {
-   "onset": 28.7294,
-   "offset": 29.7976,
-   "slot": 184,
-   "midi": 31,
-   "conf": 0.5948766469955444
+   "onset": 12.7787,
+   "offset": 13.0805,
+   "slot": 102,
+   "midi": 34,
+   "conf": 0.5520340800285339
   }
  ],
  "sections": [
@@ -1345,17 +1437,35 @@
    "id": "P1",
    "label": "A",
    "start_slot": 0,
-   "end_slot": 128
+   "end_slot": 64
   },
   {
    "id": "P2",
-   "label": "B",
+   "label": "A",
+   "start_slot": 64,
+   "end_slot": 128
+  },
+  {
+   "id": "P3",
+   "label": "A",
    "start_slot": 128,
    "end_slot": 192
+  },
+  {
+   "id": "P4",
+   "label": "A",
+   "start_slot": 192,
+   "end_slot": 256
+  },
+  {
+   "id": "P5",
+   "label": "B",
+   "start_slot": 256,
+   "end_slot": 267
   }
  ],
  "drone": [],
  "warnings": [
-  "vocal stem near-silent: melody from Basic Pitch on the 'other' stem"
+  "melody from Basic Pitch on the 'other' stem in P5"
  ]
 }
