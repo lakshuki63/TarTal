@@ -7,10 +7,12 @@
 # texture      default texture for the arranger (stage 5)
 # subdiv_min   shortest note in 16th-note slots (2 = eighths)
 # ornaments    slides/vibrato/bends allowed
+# bass_beats   beat positions in the bar (0 = downbeat) where the arranger may add a bass note, or all
 # w            cost weights:
 #   c_phys  = stretch*(span/max_span)^2 + fingers*fingers/4 + barre*[barre] + pos*position/12 - open*open_strings
 #   c_move  = Fitts move cost (unweighted); the arranger multiplies it by `move`
 #   c_music = melody*[melody missing] + chord*(1 - chord coverage + 0.5*non-chord tones) + bass*[wrong bass]
+#   arranger extras: melody_octave = melody moved by an octave; missing_bass = no bass note on a downbeat
 #   total   = phys*c_phys + move*c_move + c_music + lm*c_lm
 levels:
   1:
@@ -20,8 +22,9 @@ levels:
     texture: melody_open_bass
     subdiv_min: 2
     ornaments: false
+    bass_beats: [0]
     w: {phys: 1.0, stretch: 2.0, fingers: 0.6, barre: 5.0, pos: 1.0, open: 0.4, move: 1.5,
-        melody: 3.0, chord: 0.3, bass: 0.5, lm: 0.0}
+        melody: 3.0, chord: 0.3, bass: 0.5, lm: 0.0, melody_octave: 1.5, missing_bass: 0.3}
   2:
     max_fret: 7
     max_fingers: 3
@@ -29,8 +32,9 @@ levels:
     texture: melody_bass
     subdiv_min: 2
     ornaments: false
+    bass_beats: [0, 2]
     w: {phys: 1.0, stretch: 1.8, fingers: 0.5, barre: 4.0, pos: 0.8, open: 0.3, move: 1.3,
-        melody: 3.0, chord: 0.5, bass: 0.6, lm: 0.0}
+        melody: 3.0, chord: 0.5, bass: 0.6, lm: 0.0, melody_octave: 1.5, missing_bass: 0.3}
   3:
     max_fret: 9
     max_fingers: 4
@@ -38,8 +42,9 @@ levels:
     texture: arpeggio
     subdiv_min: 1
     ornaments: false
+    bass_beats: all
     w: {phys: 1.0, stretch: 1.5, fingers: 0.4, barre: 2.0, pos: 0.6, open: 0.2, move: 1.0,
-        melody: 3.0, chord: 0.8, bass: 0.8, lm: 0.5}
+        melody: 3.0, chord: 0.8, bass: 0.8, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2}
   4:
     max_fret: 12
     max_fingers: 4
@@ -47,8 +52,9 @@ levels:
     texture: arpeggio
     subdiv_min: 1
     ornaments: false
+    bass_beats: all
     w: {phys: 1.0, stretch: 1.2, fingers: 0.3, barre: 1.0, pos: 0.4, open: 0.1, move: 0.8,
-        melody: 3.0, chord: 1.0, bass: 1.0, lm: 0.5}
+        melody: 3.0, chord: 1.0, bass: 1.0, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2}
   5:
     max_fret: 15
     max_fingers: 4
@@ -56,5 +62,6 @@ levels:
     texture: fingerstyle
     subdiv_min: 1
     ornaments: true
+    bass_beats: all
     w: {phys: 1.0, stretch: 1.0, fingers: 0.2, barre: 0.5, pos: 0.2, open: 0.05, move: 0.6,
-        melody: 3.0, chord: 1.2, bass: 1.0, lm: 0.5}
+        melody: 3.0, chord: 1.2, bass: 1.0, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2}

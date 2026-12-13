@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TARTAL_TITLE__ · TarTal</title>
+<!-- alphaTab __ALPHATAB_VERSION__ (MPL-2.0, unmodified, from jsDelivr). SoundFont: sonivox (Apache-2.0). -->
+<style>
+  :root { --fg: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --accent: #0a66c2; --bg: #fafafa; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+  header { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center;
+           padding: .6rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1rem; margin: 0 .75rem 0 0; }
+  button, select { font: inherit; padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 5.5rem; }
+  label { display: inline-flex; gap: .35rem; align-items: center; color: var(--muted); }
+  #status { color: var(--muted); margin-left: auto; font-size: .85rem; }
+  #error { display: none; margin: 1rem; padding: .75rem 1rem; border: 1px solid #e0b4b4; background: #fff6f6; color: #9f3a38; white-space: pre-wrap; }
+  #paste { display: none; margin: 1rem; }
+  #paste textarea { width: 100%; height: 12rem; font: 13px/1.4 ui-monospace, monospace; }
+  #at-wrap { margin: 0 1rem 2rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .at-cursor-bar { background: rgba(10, 102, 194, .08); }
+  .at-cursor-beat { background: rgba(10, 102, 194, .75); width: 3px; }
+  .at-highlight * { fill: var(--accent); stroke: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">__TARTAL_TITLE__</h1>
+  <button id="play" class="primary" disabled>Play</button>
+  <button id="stop" disabled>Stop</button>
+  <label><input type="checkbox" id="loop"> Loop</label>
+  <label>Speed
+    <select id="speed">
+      <option value="0.5">50%</option><option value="0.75">75%</option>
+      <option value="1" selected>100%</option><option value="1.25">125%</option>
+    </select>
+  </label>
+  <span id="status">Loading…</span>
+</header>
+<div id="error" role="alert"></div>
+<div id="paste">
+  <p>No tab embedded. Open with <code>?file=song.alphatex</code>, or paste alphaTex here:</p>
+  <textarea id="tex" spellcheck="false"></textarea>
+  <p><button id="render" class="primary">Render</button></p>
+</div>
+<div id="at-wrap"><div id="alphaTab"></div></div>
+
+<script type="module">
+  import * as alphaTab from "https://cdn.jsdelivr.net/npm/@coderline/alphatab@__ALPHATAB_VERSION__/dist/alphaTab.min.mjs";
+
+  const CDN = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@__ALPHATAB_VERSION__/dist/";
+  const EMBEDDED = __TARTAL_ALPHATEX__;  // alphaTex string, or null for the standalone viewer
+  const $ = (id) => document.getElementById(id);
+  const status = (text) => { $("status").textContent = text; };
+  const showError = (text) => { const el = $("error"); el.textContent = text; el.style.display = "block"; };
+
+  const api = new alphaTab.AlphaTabApi($("alphaTab"), {
+    core: { fontDirectory: CDN + "font/" },
+    display: { layoutMode: alphaTab.LayoutMode.Page },
+    player: {
+      enablePlayer: true,
+      enableCursor: true,
+      enableUserInteraction: true,
+      soundFont: CDN + "soundfont/sonivox.sf2",
+      scrollElement: document.scrollingElement,
+    },
+  });
+  window.tartalApi = api;  // for debugging and the day-9 Playwright check
+
+  api.error.on((e) => { showError("alphaTab error: " + (e?.message ?? e)); status("Error"); });
+  api.scoreLoaded.on((score) => {
+    const bars = score.masterBars.length;
+    status(`${bars} bars · ${score.tempo} bpm · loading sound…`);
+  });
+  api.soundFontLoad.on((e) => status(`Loading sound ${Math.round((100 * e.loaded) / Math.max(e.total, 1))}%`));
+  api.playerReady.on(() => {
+    for (const id of ["play", "stop"]) $(id).disabled = false;
+    status("Ready");
+  });
+  api.playerStateChanged.on((e) => {
+    $("play").textContent = e.state === alphaTab.synth.PlayerState.Playing ? "Pause" : "Play";
+  });
+  api.renderFinished.on(() => { if ($("status").textContent === "Loading…") status("Rendered"); });
+
+  $("play").onclick = () => api.playPause();
+  $("stop").onclick = () => api.stop();
+  $("loop").onchange = (e) => { api.isLooping = e.target.checked; };
+  $("speed").onchange = (e) => { api.playbackSpeed = parseFloat(e.target.value); };
+
+  function load(tex) {
+    $("error").style.display = "none";
+    try { api.tex(tex); } catch (e) { showError("Could not load alphaTex: " + (e?.message ?? e)); }
+  }
+
+  const file = new URLSearchParams(location.search).get("file");
+  if (EMBEDDED !== null) {
+    load(EMBEDDED);
+  } else if (file) {
+    fetch(file).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${r.status} ${file}`))))
+      .then(load).catch((e) => showError("Could not fetch " + file + ": " + e.message));
+  } else {
+    $("paste").style.display = "block";
+    status("Paste alphaTex");
+    $("render").onclick = () => load($("tex").value);
+  }
+</script>
+</body>
+</html>

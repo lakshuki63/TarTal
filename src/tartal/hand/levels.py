@@ -27,6 +27,8 @@ class Weights(_Cfg):
     chord: float
     bass: float
     lm: float
+    melody_octave: float = Field(ge=0)  # arranger: melody moved by an octave
+    missing_bass: float = Field(ge=0)  # arranger: no bass note on a downbeat
 
 
 class LevelConfig(_Cfg):
@@ -36,7 +38,14 @@ class LevelConfig(_Cfg):
     texture: str
     subdiv_min: int = Field(ge=1)
     ornaments: bool
+    bass_beats: list[int] | Literal["all"]  # beat positions (0 = downbeat) allowing a bass note
     w: Weights
+
+    def bass_allowed(self, beat_pos: int | None) -> bool:
+        """True if a bass note may start at this beat position (None = between beats)."""
+        if beat_pos is None:
+            return False
+        return self.bass_beats == "all" or beat_pos in self.bass_beats
 
 
 def load_levels(config_dir: Path = CONFIG_DIR) -> dict[int, LevelConfig]:

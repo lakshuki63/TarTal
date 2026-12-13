@@ -36,7 +36,11 @@ The `Makefile` wraps these (`make setup`, `make setup-models`, `make weights`). 
 | `make smoke` | runs the 5 pretrained models on 3 songs, writes `results/01-setup/smoke.md` |
 | `uv run --extra models tartal listen song.mp3 [--force step] [--out ls.json]` | audio → lead sheet JSON in `data/cache/{sha}/leadsheet@1.0.json`; every step cached by audio hash (a repeat run takes well under 2 s) |
 | `uv run --extra models python scripts/listen_timings.py` | per-step listen timings on 3 manifest songs → `results/02-listen-pipeline/timings.md` |
-| `tartal --version` | CLI; `arrange`, `render`, `eval`, `bench` arrive in later stages |
+| `uv run tartal arrange ls.json --level 3 --span 100 --scale 648 [--capo 0] [--texture melody] [--out tab.json]` | lead sheet → tab JSON (melody + bass, fitted to the hand span in mm; capo search arrives in stage 5) |
+| `uv run tartal render tab.json [--alphatex tab.alphatex] [--html tab.html]` | tab → alphaTex (alphaTab 1.9.0) and/or a self-contained viewer page with playback (opens in any browser; needs internet for the alphaTab CDN) |
+| `uv run python scripts/arrange_timings.py` | arranges the cached lead sheets at levels 1/3/5 → `results/04-arranger-v1/timings.md`, viewer pages in `data/results/04-arranger-v1/` |
+| `node scripts/check_alphatex.mjs <alphaTab.mjs> file.alphatex` | parses alphaTex with alphaTab's own importer and reports errors (instructions at the top of the script) |
+| `tartal --version` | CLI; `eval`, `bench` arrive in later stages |
 
 Test songs go in `data/songs/` (gitignored) with `data/songs/manifest.csv`:
 

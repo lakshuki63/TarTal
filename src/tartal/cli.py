@@ -81,15 +81,82 @@ def arrange(
     level: Annotated[int, typer.Option(min=1, max=5)] = 1,
     span: Annotated[float, typer.Option(help="max hand span in mm")] = 100.0,
     scale: Annotated[float, typer.Option(help="scale length in mm")] = 648.0,
+    capo: Annotated[str, typer.Option(help="'auto' (0 until stage 5) or 0-7")] = "auto",
+    texture: Annotated[
+        str, typer.Option(help="auto, melody, melody_bass (arpeggio/fingerstyle: stage 5)")
+    ] = "auto",
+    out: Annotated[Path | None, typer.Option(help="tab JSON path (default: next to input)")] = None,
 ) -> None:
     """Lead sheet -> tab JSON for a hand profile and level."""
-    _not_yet("stage 4 (arranger v1)")
+    import time
+
+    from pydantic import ValidationError
+
+    from tartal.arrange.arranger import arrange as run_arrange
+    from tartal.schema import ArrangeOptions, HandProfile, LeadSheet
+
+    try:
+        ls = LeadSheet.model_validate_json(leadsheet.read_text(encoding="utf-8"))
+        options = ArrangeOptions.model_validate(
+            {"capo": capo if capo == "auto" else int(capo), "texture": texture}
+        )
+        profile = HandProfile(max_span_mm=span, scale_length_mm=scale, level=level)
+    except (OSError, ValueError, ValidationError) as e:
+        console.print(f"[red]{type(e).__name__}: {e}[/red]")
+        raise typer.Exit(code=2) from e
+    t0 = time.perf_counter()
+    tab = run_arrange(ls, profile, level, options)
+    elapsed = time.perf_counter() - t0
+    if out is None:
+        stem = leadsheet.name.split(".")[0]
+        out = leadsheet.with_name(f"{stem}.level{level}.tab.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(tab.model_dump_json(indent=1), encoding="utf-8")
+    s = tab.summary
+    n_events = sum(len(b.events) for b in tab.bars)
+    console.print(
+        f"level {level} · capo {tab.capo} · {len(tab.bars)} bars · {n_events} events · "
+        f"melody {s.melody_coverage:.0%} · max span {s.max_span_mm:.1f} mm · "
+        f"fast moves {s.fast_moves} · difficulty {s.difficulty:.2f} · {elapsed:.2f} s"
+    )
+    for w in tab.warnings:
+        console.print(f"[yellow]warning:[/yellow] {w}")
+    console.print(str(out))
 
 
 @app.command()
-def render(tab: Path, html: Annotated[Path | None, typer.Option()] = None) -> None:
-    """Tab JSON -> alphaTex / HTML viewer."""
-    _not_yet("stage 4 (alphaTex render)")
+def render(
+    tab: Path,
+    html: Annotated[Path | None, typer.Option(help="write a self-contained viewer page")] = None,
+    alphatex: Annotated[Path | None, typer.Option(help="write the alphaTex text")] = None,
+    title: Annotated[str | None, typer.Option(help="title (default: file name)")] = None,
+) -> None:
+    """Tab JSON -> alphaTex (printed, or --alphatex FILE) and/or an HTML viewer (--html FILE)."""
+    from pydantic import ValidationError
+
+    from tartal.render.alphatex import render_alphatex
+    from tartal.render.html import viewer_page
+    from tartal.schema import TabIR
+
+    try:
+        tab_ir = TabIR.model_validate_json(tab.read_text(encoding="utf-8"))
+    except (OSError, ValueError, ValidationError) as e:
+        console.print(f"[red]{type(e).__name__}: {e}[/red]")
+        raise typer.Exit(code=2) from e
+    name = title or tab.name.split(".")[0]
+    text = render_alphatex(tab_ir, title=name)
+    for path, content in ((alphatex, text), (html, None)):
+        if path is None:
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            content if content is not None else viewer_page(text, name),
+            encoding="utf-8",
+            newline="\n",
+        )
+        console.print(str(path))
+    if html is None and alphatex is None:
+        typer.echo(text, nl=False)
 
 
 @app.command(name="eval")
