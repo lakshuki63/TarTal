@@ -14,6 +14,80 @@ audio ─► Listen (GPU, once per song) ─► lead sheet JSON ─► Arrange (
 
 Contracts between the blocks are the pydantic models in [`src/tartal/schema/`](src/tartal/schema/); example JSON in [`tests/fixtures/schema/`](tests/fixtures/schema/).
 
+## Architecture
+
+```mermaid
+flowchart TB
+    U([User]) -->|upload mp3/wav| WEB
+
+    subgraph CLIENT["Client: Next.js + alphaTab"]
+        WEB[Web UI<br/>upload, level slider, calibration]
+        VIEW[alphaTab viewer<br/>tab render + playback]
+        CHAT[Chat panel]
+    end
+
+    subgraph SERVER["Backend: Docker / WSL2"]
+        API[FastAPI<br/>REST + job status]
+        Q[(Redis queue)]
+        W[RQ worker<br/>GPU]
+        AG[Agent<br/>Claude / Ollama<br/>picks parameters only]
+        STORE[(Storage + cache<br/>keyed by audio SHA-256)]
+    end
+
+    WEB --> API
+    CHAT --> AG --> API
+    API --> Q --> W
+    W <--> STORE
+
+    subgraph LISTEN["1 · Listen (src/tartal/listen)"]
+        direction LR
+        L1[ffmpeg decode] --> L2[Demucs htdemucs_6s<br/>stem separation]
+        L2 --> L3[Beat This!<br/>beats, tempo, meter]
+        L2 --> L4[RMVPE<br/>vocal melody]
+        L2 --> L5[Chord recogniser<br/>+ chroma confidence]
+        L2 --> L6[Basic Pitch<br/>bass notes]
+        L3 & L4 & L5 & L6 --> L7[Key, sections<br/>Indian: tonic, raga, gamak, tala]
+    end
+
+    W --> L1
+    L7 --> LS[/leadsheet.json/]
+
+    subgraph ARRANGE["2 · Arrange (src/tartal/arrange + hand + lm)"]
+        direction LR
+        A0[Hand profile + level L1–L5] --> A1
+        A1[Capo search] --> A2[Candidate positions<br/>string × fret per event]
+        A2 --> A3[Hand model<br/>span, fingers, barre rules]
+        A3 --> A4[k-best Viterbi<br/>per 8-bar phrase]
+        A4 --> A5[Tab LM re-rank<br/>trained on DadaGP]
+    end
+
+    LS --> A1
+    A5 --> TAB[/tab.json<br/>with cost breakdown/]
+
+    subgraph RENDER["3 · Render (src/tartal/render)"]
+        R1[alphaTex]
+        R2[MIDI / FluidSynth audio]
+        R3[MusicXML / Guitar Pro]
+    end
+
+    TAB --> R1 & R2 & R3
+    R1 --> VIEW
+    R2 --> VIEW
+
+    subgraph EVAL["Evaluation (stages 7, 8, 12)"]
+        E1[Metrics + difficulty]
+        E2[Baselines + benchmark]
+    end
+    TAB -.-> E1 --> E2
+
+    classDef done fill:#d4f4dd,stroke:#2e7d32,color:#000
+    classDef todo fill:#eeeeee,stroke:#9e9e9e,color:#000
+    class L1,L2,L3,L4,L5,L6,A2,A3,A4,R1 done
+    class A0,A1,A5,R2,R3,API,Q,W,AG,STORE,WEB,CHAT,E1,E2 todo
+```
+
+Legend: **green** boxes are built, **grey** boxes are planned. Uncoloured boxes are data artefacts or external.
+
 ## Setup
 
 Needs [uv](https://docs.astral.sh/uv/). uv installs Python 3.11 itself.
