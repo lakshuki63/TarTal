@@ -6,7 +6,9 @@ from typing import Annotated, Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION: Final = "1.0"
+SCHEMA_VERSION: Final = "1.0"  # lead sheet (its cache file name carries it: keep stable)
+# Tab IR / arrange request: 1.1 (stage 5) adds texture names and summary.capo_costs/capo_auto.
+TAB_SCHEMA_VERSION: Final = "1.1"
 
 # MIDI pitches of open strings 1..6 (1 = high E ... 6 = low E, alphaTex order).
 STANDARD_TUNING: tuple[int, int, int, int, int, int] = (64, 59, 55, 50, 45, 40)

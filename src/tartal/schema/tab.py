@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, PositiveFloat, field_validator, model_validator
 
 from .common import (
-    SCHEMA_VERSION,
+    TAB_SCHEMA_VERSION,
     Capo,
     Fret,
     Level,
@@ -76,6 +76,10 @@ class TabEvent(Model):
 class Bar(Model):
     index: int = Field(ge=0)
     section: str | None = None
+    # schema 1.1: this bar's real tempo (mean over the bar) and each beat's real tempo, from the
+    # song's beat grid (the tempo map); null = TabIR.tempo_bpm
+    tempo_bpm: float | None = Field(default=None, gt=0)
+    beat_tempos: list[PositiveFloat] | None = None
     events: list[TabEvent] = Field(default_factory=list)
 
 
@@ -86,16 +90,22 @@ class TabSummary(Model):
     melody_coverage: float = Field(ge=0.0, le=1.0)
     chord_coverage: float = Field(ge=0.0, le=1.0)
     difficulty: float
+    # schema 1.1: total cost per capo tried by the capo search (null when the capo was fixed)
+    capo_costs: dict[Capo, float] | None = None
+    capo_auto: bool = False
 
 
 class TabIR(Model):
-    schema_version: Literal["1.0"] = SCHEMA_VERSION
+    schema_version: Literal["1.0", "1.1"] = TAB_SCHEMA_VERSION
     leadsheet_sha: str = Field(min_length=1)
     profile: HandProfile
     level: Level
     capo: Capo = 0
     tuning: Tuning
     tempo_bpm: float = Field(gt=0)
+    # schema 1.1: audio time (s) of slot 0, the first downbeat; with the bar tempos it maps any
+    # slot back to the song's timeline
+    start_s: float | None = Field(default=None, ge=0)
     time_sig: tuple[int, int] = (4, 4)
     subdiv: int = Field(default=4, ge=1)
     bars: list[Bar] = Field(default_factory=list)

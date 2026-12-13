@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from .common import STANDARD_TUNING, Capo, Level, Model, Tuning
 
@@ -28,7 +28,20 @@ class HandProfile(Model):
     fitts: Fitts = Field(default_factory=Fitts)
 
 
-Texture = Literal["auto", "melody", "melody_bass", "arpeggio", "fingerstyle"]
+Texture = Literal[
+    "auto",
+    "melody",
+    "melody_open_bass",
+    "melody_bass_13",
+    "arpeggio",
+    "fingerstyle_alt_bass",
+    "fingerstyle_full",
+]
+# Schema 1.0 names, still accepted on input.
+TEXTURE_ALIASES: dict[str, str] = {
+    "melody_bass": "melody_bass_13",
+    "fingerstyle": "fingerstyle_full",
+}
 Tala = Literal["dadra", "rupak", "keherwa", "teentaal"]
 
 
@@ -41,6 +54,11 @@ class ArrangeOptions(Model):
     use_lm: bool = True
     k_best: int = Field(default=20, ge=1)
     seed: int = 0
+
+    @field_validator("texture", mode="before")
+    @classmethod
+    def _old_texture_names(cls, v: object) -> object:
+        return TEXTURE_ALIASES.get(v, v) if isinstance(v, str) else v
 
 
 class ArrangeRequest(Model):

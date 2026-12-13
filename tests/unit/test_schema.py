@@ -179,3 +179,43 @@ def test_minimal_leadsheet_defaults():
     )
     assert ls.schema_version == "1.0"
     assert ls.melody.notes == [] and ls.drone == [] and ls.tonic is None
+
+
+# --- schema 1.1 (stage 5): texture names and capo search summary -------------------------------
+
+
+@pytest.mark.parametrize(
+    ("given", "want"),
+    [
+        ("melody_bass", "melody_bass_13"),
+        ("fingerstyle", "fingerstyle_full"),
+        ("melody_open_bass", "melody_open_bass"),
+        ("arpeggio", "arpeggio"),
+        ("fingerstyle_alt_bass", "fingerstyle_alt_bass"),
+    ],
+)
+def test_texture_names_and_old_aliases(given: str, want: str) -> None:
+    assert ArrangeOptions(texture=given).texture == want
+
+
+def test_unknown_texture_rejected() -> None:
+    with pytest.raises(ValidationError):
+        ArrangeOptions(texture="strumming")
+
+
+def test_tab_accepts_schema_1_0_and_defaults_to_1_1(load_fixture) -> None:
+    data = load_fixture("tab.example.json")
+    assert TabIR.model_validate(data).schema_version == "1.1"
+    data["schema_version"] = "1.0"
+    del data["summary"]["capo_costs"], data["summary"]["capo_auto"]
+    tab = TabIR.model_validate(data)
+    assert tab.summary.capo_costs is None and tab.summary.capo_auto is False
+
+
+def test_capo_costs_keys_are_capos(load_fixture) -> None:
+    data = load_fixture("tab.example.json")
+    tab = TabIR.model_validate(data)
+    assert sorted(tab.summary.capo_costs or {}) == list(range(8))
+    data["summary"]["capo_costs"] = {"9": 1.0}
+    with pytest.raises(ValidationError):
+        TabIR.model_validate(data)

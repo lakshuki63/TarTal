@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -45,6 +46,30 @@ def test_arrange_then_render(tmp_path):
     assert "__TARTAL" not in html and "__ALPHATAB" not in html
     r = runner.invoke(app, ["render", str(tab)])
     assert r.exit_code == 0 and r.stdout.startswith("\\title")
+
+
+def test_arrange_capo_auto_and_texture(tmp_path):
+    tab = tmp_path / "g.tab.json"
+    r = runner.invoke(
+        app,
+        [
+            "arrange",
+            str(GOLDEN_LS),
+            "--level",
+            "5",
+            "--texture",
+            "fingerstyle_full",
+            "--out",
+            str(tab),
+        ],
+    )
+    assert r.exit_code == 0, r.stdout
+    assert "capo search" in r.stdout
+    data = json.loads(tab.read_text(encoding="utf-8"))
+    assert data["schema_version"] == "1.1" and data["summary"]["capo_auto"] is True
+    assert sorted(data["summary"]["capo_costs"], key=int) == [str(c) for c in range(8)]
+    bad = runner.invoke(app, ["arrange", str(GOLDEN_LS), "--texture", "strumming"])
+    assert bad.exit_code == 2
 
 
 def test_arrange_bad_input_exits_2(tmp_path):

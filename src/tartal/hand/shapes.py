@@ -115,6 +115,34 @@ def expand_shapes(shapes: Iterable[Shape], max_fret: int) -> list[PlacedShape]:
     return placed
 
 
+@cache
+def _placed_default(
+    tuning: tuple[int, ...], capo: int
+) -> tuple[tuple[str, tuple[Note, ...], frozenset[int]], ...]:
+    """Default shape library placed at every shift: (name, notes, pitch classes), cached."""
+    out = []
+    for placed in expand_shapes(_default_shapes(), 24):
+        notes = notes_from_frets(placed.frets)
+        pcs = frozenset((tuning[s - 1] + capo + f) % 12 for s, f in notes)
+        out.append((f"{placed.shape.name}@{placed.shift}", notes, pcs))
+    return tuple(out)
+
+
+def _placed(
+    shapes: Sequence[Shape] | None, tuning: Sequence[int], capo: int
+) -> Iterable[tuple[str, tuple[Note, ...], frozenset[int]]]:
+    if shapes is None:
+        return _placed_default(tuple(tuning), capo)
+    return [
+        (
+            f"{p.shape.name}@{p.shift}",
+            (notes := notes_from_frets(p.frets)),
+            frozenset((tuning[s - 1] + capo + f) % 12 for s, f in notes),
+        )
+        for p in expand_shapes(shapes, 24)
+    ]
+
+
 def voicings(
     chord_pcs: Sequence[int],
     root_pc: int,
@@ -160,10 +188,7 @@ def voicings(
         )
 
     out: dict[tuple[Note, ...], Voicing] = {}
-    for placed in expand_shapes(shapes if shapes is not None else _default_shapes(), 24):
-        name = f"{placed.shape.name}@{placed.shift}"
-        notes = notes_from_frets(placed.frets)
-        pcs = {pitch(n) % 12 for n in notes}
+    for name, notes, pcs in _placed(shapes, tuning, capo):
         if not pcs <= chord:
             continue
         candidates: list[tuple[list[Note], Note | None]] = []
