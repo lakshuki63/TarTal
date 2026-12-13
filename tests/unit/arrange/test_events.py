@@ -16,7 +16,7 @@ def test_merges_melody_bass_and_chord_onsets(make_ls) -> None:
     e0, e6, e8, e12 = evs
     assert (e0.melody_midi, e0.bass_midi, e0.root_pc) == (72, 48, 0)
     assert e0.chord_pcs == (0, 4, 7)
-    assert e0.dur_slots == 6  # bass lasts 8 but the next event is at 6
+    assert e0.dur_slots == 4  # the melody note (4) sets it: the longer bass must not fill the pause
     assert (e6.melody_midi, e6.bass_midi, e6.root_pc) == (74, None, 0)
     assert e6.beat_pos is None and e0.beat_pos == 0 and e8.beat_pos == 2
     assert (e8.bass_midi, e8.root_pc, e8.melody_midi) == (43, 7, None)

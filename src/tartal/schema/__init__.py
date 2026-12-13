@@ -1,6 +1,6 @@
 """Pydantic v2 models for every contract between the pipeline blocks."""
 
-from .common import SCHEMA_VERSION, STANDARD_TUNING
+from .common import SCHEMA_VERSION, STANDARD_TUNING, TAB_SCHEMA_VERSION
 from .leadsheet import (
     AudioInfo,
     BassNote,
@@ -21,13 +21,22 @@ from .leadsheet import (
     Tonic,
     VibratoOrnament,
 )
-from .profile import EVAL_SPANS_MM, ArrangeOptions, ArrangeRequest, Fitts, HandProfile
+from .profile import (
+    EVAL_SPANS_MM,
+    TEXTURE_ALIASES,
+    ArrangeOptions,
+    ArrangeRequest,
+    Fitts,
+    HandProfile,
+)
 from .tab import Bar, EventCost, Shape, TabEvent, TabIR, TabNote, TabSummary
 
 __all__ = [
     "EVAL_SPANS_MM",
     "SCHEMA_VERSION",
     "STANDARD_TUNING",
+    "TAB_SCHEMA_VERSION",
+    "TEXTURE_ALIASES",
     "ArrangeOptions",
     "ArrangeRequest",
     "AudioInfo",

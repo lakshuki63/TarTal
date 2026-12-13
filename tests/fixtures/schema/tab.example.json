@@ -1,13 +1,13 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "leadsheet_sha": "9f2c0000000000000000000000000000000000000000000000000000000000ab",
   "profile": { "max_span_mm": 100.0, "scale_length_mm": 648.0, "level": 1,
                "tuning": [64, 59, 55, 50, 45, 40], "left_handed": false,
                "fitts": { "a": 0.1, "b": 0.12 } },
   "level": 1, "capo": 2, "tuning": [64, 59, 55, 50, 45, 40],
-  "tempo_bpm": 92.1, "time_sig": [4, 4], "subdiv": 4,
+  "tempo_bpm": 92.1, "start_s": 0.512, "time_sig": [4, 4], "subdiv": 4,
   "bars": [
-    { "index": 0, "section": "P1",
+    { "index": 0, "section": "P1", "tempo_bpm": 91.4, "beat_tempos": [90.2, 91.8, 92.0, 91.6],
       "events": [
         { "slot": 0, "dur_slots": 4,
           "notes": [ { "string": 2, "fret": 3, "role": "melody", "midi": 64, "technique": null },
@@ -23,6 +23,9 @@
       ] }
   ],
   "summary": { "total_cost": 123.4, "max_span_mm": 88.2, "fast_moves": 3,
-               "melody_coverage": 0.91, "chord_coverage": 0.62, "difficulty": 1.8 },
+               "melody_coverage": 0.91, "chord_coverage": 0.62, "difficulty": 1.8,
+               "capo_costs": { "0": 130.2, "1": 127.9, "2": 123.4, "3": 125.0,
+                               "4": 126.1, "5": 128.7, "6": 131.0, "7": 133.5 },
+               "capo_auto": true },
   "warnings": []
 }

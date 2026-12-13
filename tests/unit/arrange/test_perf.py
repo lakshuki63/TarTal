@@ -16,7 +16,7 @@ def test_tile_leadsheet_is_four_minutes(golden_ls) -> None:
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("level", [1, 3, 5])
+@pytest.mark.parametrize("level", [1, 2, 3, 4, 5])
 def test_four_minute_song_under_two_seconds(golden_ls, level) -> None:
     long = tile_leadsheet(golden_ls)
     profile = HandProfile()
@@ -26,3 +26,16 @@ def test_four_minute_song_under_two_seconds(golden_ls, level) -> None:
     elapsed = time.perf_counter() - t
     assert tab.bars
     assert elapsed < 2.0, f"level {level}: {elapsed:.2f} s"
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("level", [1, 5])
+def test_capo_search_under_two_seconds_per_capo(song, level) -> None:
+    long = tile_leadsheet(song)  # chords + bass: exercises textures and voicings
+    profile = HandProfile()
+    arrange(long, profile, level, ArrangeOptions(capo=0))  # warm caches
+    t = time.perf_counter()
+    tab = arrange(long, profile, level, ArrangeOptions(capo="auto"))
+    elapsed = time.perf_counter() - t
+    assert tab.summary.capo_costs is not None
+    assert elapsed < 2.0 * len(tab.summary.capo_costs), f"level {level}: {elapsed:.2f} s"

@@ -1,0 +1,17 @@
+# Difficulty score of a tab (eval/difficulty.py): weighted mean of normalised components.
+# Used for level monotonicity (stage 5), the metrics (7a) and the benchmark (12).
+#
+# span      max shape span / the player's max span (mm)            0..1
+# fingers   mean fretting fingers per event / 4                     0..1
+# barres    events with a barre per bar (bars with notes)           0..
+# fast      moves faster than the Fitts limit per second            0..
+# position  mean hand position (fret relative to the capo) / 12     0..
+# density   notes per second / 8                                    0..
+#           (added in stage 5: texture changes difficulty through how many notes you play)
+weights:
+  span: 1.0
+  fingers: 1.0
+  barres: 1.0
+  fast: 1.0
+  position: 1.0
+  density: 1.0

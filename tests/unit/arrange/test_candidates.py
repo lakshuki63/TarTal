@@ -70,7 +70,8 @@ def test_octave_fallback_costs_melody_octave() -> None:
     cs = candidates(ev(melody=81), PROFILE, cfg, 0, "melody")
     assert cs and all(c.octave_shift == -12 for c in cs)
     assert cs[0].c_music >= cfg.w.melody_octave
-    low = candidates(ev(melody=35), PROFILE, cfg, 0, "melody")  # under low E -> up an octave
+    # level 1 melody strings 1-3: under G3 (55) -> up an octave
+    low = candidates(ev(melody=45), PROFILE, cfg, 0, "melody")
     assert low and all(c.octave_shift == 12 for c in low)
 
 

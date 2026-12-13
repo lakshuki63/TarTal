@@ -81,9 +81,13 @@ def arrange(
     level: Annotated[int, typer.Option(min=1, max=5)] = 1,
     span: Annotated[float, typer.Option(help="max hand span in mm")] = 100.0,
     scale: Annotated[float, typer.Option(help="scale length in mm")] = 648.0,
-    capo: Annotated[str, typer.Option(help="'auto' (0 until stage 5) or 0-7")] = "auto",
+    capo: Annotated[str, typer.Option(help="'auto' (search capo 0-7) or 0-7")] = "auto",
     texture: Annotated[
-        str, typer.Option(help="auto, melody, melody_bass (arpeggio/fingerstyle: stage 5)")
+        str,
+        typer.Option(
+            help="auto (the level's), melody, melody_open_bass, melody_bass_13, arpeggio, "
+            "fingerstyle_alt_bass, fingerstyle_full"
+        ),
     ] = "auto",
     out: Annotated[Path | None, typer.Option(help="tab JSON path (default: next to input)")] = None,
 ) -> None:
@@ -119,6 +123,9 @@ def arrange(
         f"melody {s.melody_coverage:.0%} · max span {s.max_span_mm:.1f} mm · "
         f"fast moves {s.fast_moves} · difficulty {s.difficulty:.2f} · {elapsed:.2f} s"
     )
+    if s.capo_costs:
+        costs = " ".join(f"{c}:{v:.1f}" for c, v in sorted(s.capo_costs.items()))
+        console.print(f"capo search (total cost per capo): {costs}")
     for w in tab.warnings:
         console.print(f"[yellow]warning:[/yellow] {w}")
     console.print(str(out))

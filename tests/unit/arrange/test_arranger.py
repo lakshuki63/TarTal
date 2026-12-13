@@ -73,8 +73,10 @@ def test_deterministic_json(golden_ls, song) -> None:
         assert a == b
 
 
-def test_capo_auto_is_zero_until_stage_5(song) -> None:
-    assert arrange(song, PROFILE, 1).capo == 0
+def test_capo_auto_runs_the_capo_search(song) -> None:
+    tab = arrange(song, PROFILE, 1)
+    assert 0 <= tab.capo <= 7 and tab.summary.capo_auto
+    assert tab.summary.capo_costs is not None and len(tab.summary.capo_costs) == 8
 
 
 def test_bars_cover_the_song(song) -> None:

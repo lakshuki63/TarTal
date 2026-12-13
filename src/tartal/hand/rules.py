@@ -48,6 +48,11 @@ def check(
         if melody not in notes:
             reasons.append(f"melody note {melody} not in the event")
         else:
+            if melody[0] not in level_cfg.melody_strings:
+                reasons.append(
+                    f"melody on string {melody[0]} not allowed at this level "
+                    f"(strings {level_cfg.melody_strings})"
+                )
             tuning = profile.tuning
             top = tuning[melody[0] - 1] + capo + melody[1]
             if any(tuning[s - 1] + capo + f > top for s, f in notes):

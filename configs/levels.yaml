@@ -1,67 +1,86 @@
 # Level presets 1-5 (brief's level table). Level behaviour lives here, not in code branches (CLAUDE.md).
-# Stage 3 uses the hand rules and cost weights; stage 5 tunes textures and weights.
+# Stage 3 uses the hand rules and cost weights; stage 5 added the textures, melody_strings and fills.
 #
 # max_fret     highest fret allowed, relative to the capo (what the player reads)
 # max_fingers  fretting fingers (a barre counts as one finger)
 # barre        none | partial (2-4 strings) | full (5-6 strings allowed)
-# texture      default texture for the arranger (stage 5)
-# subdiv_min   shortest note in 16th-note slots (2 = eighths)
+# texture      default texture (one of `textures:` below); options.texture overrides it
+# min_note_s   shortest time (s) between two melody/bass onsets; a closer note is merged into the
+#              previous one (the longer keeps its pitch). Kept notes stay on their own slot and rests
+#              are never filled, so the tab keeps the song's rhythm (0 = keep every note)
 # ornaments    slides/vibrato/bends allowed
 # bass_beats   beat positions in the bar (0 = downbeat) where the arranger may add a bass note, or all
+# melody_strings  strings the melody may use (level 1: 1-3, the treble strings)
 # w            cost weights:
 #   c_phys  = stretch*(span/max_span)^2 + fingers*fingers/4 + barre*[barre] + pos*position/12 - open*open_strings
 #   c_move  = Fitts move cost (unweighted); the arranger multiplies it by `move`
 #   c_music = melody*[melody missing] + chord*(1 - chord coverage + 0.5*non-chord tones) + bass*[wrong bass]
-#   arranger extras: melody_octave = melody moved by an octave; missing_bass = no bass note on a downbeat
+#   arranger extras: melody_octave = melody moved by an octave; missing_bass = no bass note on a downbeat;
+#                    fill = a texture fill/alternating-bass event left empty
 #   total   = phys*c_phys + move*c_move + c_music + lm*c_lm
+# Textures (stage 5): what goes around the melody. Same Viterbi and cost function for all of them.
+#   bass           none | open (open E/A/D only, and only if it is a chord tone) | any (strings 4-6)
+#   alt_bass       alternating bass: a bass event on every allowed beat, root on even beats, fifth on odd
+#   fills          up to N chord tones (strings 2-4, under the held melody) on free 8ths while a chord lasts
+#   voicing_notes  chord voicings from configs/shapes under the melody, up to N notes (0 = off)
+textures:
+  melody:               {bass: none}
+  melody_open_bass:     {bass: open}
+  melody_bass_13:       {bass: any}
+  arpeggio:             {bass: any, fills: 2, voicing_notes: 3}
+  fingerstyle_alt_bass: {bass: any, alt_bass: true, voicing_notes: 6}
+  fingerstyle_full:     {bass: any, alt_bass: true, fills: 2, voicing_notes: 6}
+
 levels:
   1:
     max_fret: 5
     max_fingers: 3
     barre: none
     texture: melody_open_bass
-    subdiv_min: 2
+    min_note_s: 0.20
     ornaments: false
     bass_beats: [0]
+    melody_strings: [1, 2, 3]
     w: {phys: 1.0, stretch: 2.0, fingers: 0.6, barre: 5.0, pos: 1.0, open: 0.4, move: 1.5,
-        melody: 3.0, chord: 0.3, bass: 0.5, lm: 0.0, melody_octave: 1.5, missing_bass: 0.3}
+        melody: 3.0, chord: 0.3, bass: 0.5, lm: 0.0, melody_octave: 1.5, missing_bass: 0.3, fill: 0.0}
   2:
     max_fret: 7
     max_fingers: 3
     barre: none
-    texture: melody_bass
-    subdiv_min: 2
+    texture: melody_bass_13
+    min_note_s: 0.15
     ornaments: false
     bass_beats: [0, 2]
+    melody_strings: [1, 2, 3, 4]
     w: {phys: 1.0, stretch: 1.8, fingers: 0.5, barre: 4.0, pos: 0.8, open: 0.3, move: 1.3,
-        melody: 3.0, chord: 0.5, bass: 0.6, lm: 0.0, melody_octave: 1.5, missing_bass: 0.3}
+        melody: 3.0, chord: 0.5, bass: 0.6, lm: 0.0, melody_octave: 1.5, missing_bass: 0.3, fill: 0.0}
   3:
     max_fret: 9
     max_fingers: 4
     barre: partial
     texture: arpeggio
-    subdiv_min: 1
+    min_note_s: 0
     ornaments: false
-    bass_beats: all
+    bass_beats: [0, 2]  # spec: beat 1; 1+3 so level 3 never has less bass than level 2
     w: {phys: 1.0, stretch: 1.5, fingers: 0.4, barre: 2.0, pos: 0.6, open: 0.2, move: 1.0,
-        melody: 3.0, chord: 0.8, bass: 0.8, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2}
+        melody: 3.0, chord: 0.8, bass: 0.8, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2, fill: 0.25}
   4:
     max_fret: 12
     max_fingers: 4
     barre: full
-    texture: arpeggio
-    subdiv_min: 1
+    texture: fingerstyle_alt_bass
+    min_note_s: 0
     ornaments: false
     bass_beats: all
     w: {phys: 1.0, stretch: 1.2, fingers: 0.3, barre: 1.0, pos: 0.4, open: 0.1, move: 0.8,
-        melody: 3.0, chord: 1.0, bass: 1.0, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2}
+        melody: 3.0, chord: 1.0, bass: 1.0, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2, fill: 0.25}
   5:
     max_fret: 15
     max_fingers: 4
     barre: full
-    texture: fingerstyle
-    subdiv_min: 1
+    texture: fingerstyle_full
+    min_note_s: 0
     ornaments: true
     bass_beats: all
     w: {phys: 1.0, stretch: 1.0, fingers: 0.2, barre: 0.5, pos: 0.2, open: 0.05, move: 0.6,
-        melody: 3.0, chord: 1.2, bass: 1.0, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2}
+        melody: 3.0, chord: 1.2, bass: 1.0, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2, fill: 0.25}

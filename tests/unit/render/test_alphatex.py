@@ -6,7 +6,14 @@ from pathlib import Path
 import pytest
 
 from tartal.arrange.arranger import arrange
-from tartal.render.alphatex import ALPHATAB_VERSION, midi_name, render_alphatex, split_duration
+from tartal.render.alphatex import (
+    ALPHATAB_VERSION,
+    format_tempo,
+    lead_in,
+    midi_name,
+    render_alphatex,
+    split_duration,
+)
 from tartal.schema import (
     ArrangeOptions,
     Bar,
@@ -98,7 +105,7 @@ def test_header_and_first_bar_metadata() -> None:
     assert lines[0] == '\\title "My \\"Song\\""'
     assert '\\track ("Guitar" "Gtr.")' in lines and "\\staff {score tabs}" in lines
     assert "\\tuning (E4 B3 G3 D3 A2 E2)" in lines and "\\capo 2" in lines
-    assert lines[-1] == '\\ts (4 4) \\tempo 92 \\section "P1" 1.2.1 |'
+    assert lines[-1] == '\\ts (4 4) \\tempo 92.4 \\section "P1" 1.2.1 |'
 
 
 def test_no_capo_line_without_capo() -> None:
@@ -107,7 +114,7 @@ def test_no_capo_line_without_capo() -> None:
 
 def test_rests_fill_gaps_and_bar_end() -> None:
     text = render_alphatex(tab([Bar(index=0, events=[ev(4, 4, (1, 3)), ev(12, 2, (1, 5))])]))
-    assert text.splitlines()[-1] == "\\ts (4 4) \\tempo 92 r.4 3.1.4 r.4 5.1.8 r.8 |"
+    assert text.splitlines()[-1] == "\\ts (4 4) \\tempo 92.4 r.4 3.1.4 r.4 5.1.8 r.8 |"
 
 
 def test_chords_and_dotted() -> None:
@@ -135,7 +142,7 @@ def test_section_marker_only_on_change() -> None:
 
 
 def test_empty_tab_is_one_bar_of_rest() -> None:
-    assert render_alphatex(tab([])).splitlines()[-1] == "\\ts (4 4) \\tempo 92 r.1 |"
+    assert render_alphatex(tab([])).splitlines()[-1] == "\\ts (4 4) \\tempo 92.4 r.1 |"
 
 
 def test_pinned_version() -> None:
@@ -150,3 +157,44 @@ def test_golden_level3_alphatex() -> None:
     if os.environ.get("TARTAL_UPDATE_GOLDEN") == "1":
         path.write_text(text, encoding="utf-8", newline="\n")
     assert text == path.read_text(encoding="utf-8")
+
+
+# --- tempo map (stage 5): playback follows the song's real timing --------------------------------
+
+
+def test_tempo_written_on_every_bar_where_it_changes() -> None:
+    bars = [
+        Bar(index=0, tempo_bpm=86.5, events=[ev(0, 16, (1, 0))]),
+        Bar(index=1, tempo_bpm=86.5, events=[ev(16, 16, (1, 0))]),
+        Bar(index=2, tempo_bpm=90.25, events=[ev(32, 16, (1, 0))]),
+    ]
+    lines = render_alphatex(tab(bars)).splitlines()[-3:]
+    assert lines[0].startswith("\\ts (4 4) \\tempo 86.5 ")
+    assert "\\tempo" not in lines[1]
+    assert lines[2].startswith("\\tempo 90.25 ")
+
+
+def test_bars_without_tempo_use_the_song_tempo() -> None:
+    bars = [Bar(index=0), Bar(index=1, tempo_bpm=92.4), Bar(index=2, tempo_bpm=100.0)]
+    lines = render_alphatex(tab(bars)).splitlines()[-3:]
+    assert "\\tempo 92.4" in lines[0] and "\\tempo" not in lines[1]
+    assert lines[2].startswith("\\tempo 100 ")
+
+
+@pytest.mark.parametrize(("bpm", "text"), [(86.0, "86"), (85.714, "85.71"), (120.5, "120.5")])
+def test_format_tempo(bpm: float, text: str) -> None:
+    assert format_tempo(bpm) == text
+
+
+def test_lead_in_bar_lasts_until_the_first_downbeat() -> None:
+    t = tab([Bar(index=0, events=[ev(0, 16, (1, 0))])])
+    t.start_s = 0.89
+    lines = render_alphatex(t).splitlines()
+    assert lines[-2] == "\\ts (1 4) \\tempo 67.42 r.4 |"  # 1 quarter at 67.42 bpm = 0.89 s
+    assert lines[-1].startswith("\\ts (4 4) \\tempo 92.4 ")
+    assert "r.4 |" not in render_alphatex(t, with_lead_in=False)
+
+
+@pytest.mark.parametrize(("start", "want"), [(None, None), (0.02, None), (3.0, (5, 100.0))])
+def test_lead_in_shape(start, want) -> None:
+    assert lead_in(start) == want

@@ -16,7 +16,11 @@ Melody octave: before choosing positions the whole melody is moved by the octave
 that leaves the fewest notes out of the level's range (0 preferred on ties), so the tune does not
 jump octaves note by note; single notes still fall back to +-12 when needed.
 
-Pure and deterministic: no I/O, no randomness (``options.seed`` is unused in v1).
+Levels and textures (stage 5): the level config sets limits, weights, ``min_note_s`` and the
+default texture; the texture (``textures.py``) adds accompaniment options and events. Capo
+``auto`` runs ``capo.search_capo`` (capo 0-7, lowest total cost).
+
+Pure and deterministic: no I/O, no randomness (``options.seed`` is unused).
 """
 
 from __future__ import annotations
@@ -27,10 +31,12 @@ from dataclasses import replace
 import numpy as np
 import numpy.typing as npt
 
+from tartal.eval.difficulty import difficulty as tab_difficulty
 from tartal.hand.costs import MOVE_DISTANCE_COST_PER_MM
 from tartal.hand.fitts import move_time
 from tartal.hand.geometry import fret_pos_mm, fret_width_mm
-from tartal.hand.levels import LevelConfig, level_config
+from tartal.hand.levels import LevelConfig, level_config, texture_spec
+from tartal.hand.shapes import Voicing, voicings
 from tartal.schema import (
     ArrangeOptions,
     Bar,
@@ -43,9 +49,11 @@ from tartal.schema import (
     TabNote,
     TabSummary,
 )
+from tartal.schema.profile import TEXTURE_ALIASES
 
 from .candidates import Candidate, candidates
-from .events import Event, bar_slots, build_events, section_at
+from .events import Event, bar_slots, bar_tempos, beat_tempos, build_events, section_at
+from .textures import expand_events
 from .viterbi import IntArray, viterbi
 
 FloatArray = npt.NDArray[np.float64]
@@ -53,12 +61,19 @@ LEGATO_BONUS = 0.05
 HAND_FRAME_FRETS = 4  # one finger per fret
 _NONE = -1  # "no position" in the position arrays
 
-__all__ = ["arrange", "choose_melody_octave", "frame_move", "resolve_texture"]
+__all__ = [
+    "arrange",
+    "arrange_with_capo",
+    "choose_melody_octave",
+    "frame_move",
+    "resolve_texture",
+]
 
 
 def resolve_texture(options: ArrangeOptions, level_cfg: LevelConfig) -> str:
-    """``auto`` -> the level's texture. v1 plays melody, or melody + bass for any other texture."""
-    return level_cfg.texture if options.texture == "auto" else options.texture
+    """``auto`` -> the level's texture; old (schema 1.0) names -> new names."""
+    name = level_cfg.texture if options.texture == "auto" else options.texture
+    return TEXTURE_ALIASES.get(name, name)
 
 
 def _fret_x(frets: FloatArray, L: float) -> FloatArray:
@@ -94,7 +109,8 @@ def frame_move(
         tb = new_base.astype(np.float64)
         D = np.abs(_fret_x(tb, L) - _fret_x(pb.astype(np.float64), L))
         W = _fret_x(tb + 1, L) - _fret_x(tb, L)  # hand.geometry.fret_width_mm
-        mt = profile.fitts.a + profile.fitts.b * np.log2(1.0 + D / W)
+        with np.errstate(divide="ignore", invalid="ignore"):  # W = 0 only where not moving
+            mt = profile.fitts.a + profile.fitts.b * np.log2(1.0 + D / W)
         dt = np.maximum(t_now - pt, 1e-3)
         cost = np.where(moving, np.maximum(0.0, mt - dt) / dt + MOVE_DISTANCE_COST_PER_MM * D, 0.0)
     return cost, np.broadcast_to(new_base, cost.shape).astype(np.int64)
@@ -107,11 +123,16 @@ def _low_high(cands: Sequence[Candidate]) -> tuple[IntArray, IntArray]:
 
 
 def choose_melody_octave(
-    events: Sequence[Event], tuning: Sequence[int], capo: int, max_fret: int
+    events: Sequence[Event],
+    tuning: Sequence[int],
+    capo: int,
+    max_fret: int,
+    strings: Sequence[int] = (1, 2, 3, 4, 5, 6),
 ) -> int:
     """Octave shift (0, -12, +12) that leaves the fewest melody notes without a position."""
-    lo_midi = min(tuning) + capo
-    hi_midi = max(tuning) + capo + max_fret
+    opens = [tuning[s - 1] for s in strings]
+    lo_midi = min(opens) + capo
+    hi_midi = max(opens) + capo + max_fret
     mel = [e.melody_midi for e in events if e.melody_midi is not None]
 
     def missing(shift: int) -> int:
@@ -130,18 +151,52 @@ def arrange(
     level: int,
     options: ArrangeOptions | None = None,
 ) -> TabIR:
-    """Arrange the lead sheet's melody (+ bass) for this hand and level."""
+    """Arrange the lead sheet for this hand and level; capo ``auto`` searches capo 0-7."""
     options = options or ArrangeOptions()
+    if options.capo == "auto":
+        from .capo import search_capo
+
+        return search_capo(ls, profile, level, options)[1]
+    return arrange_with_capo(ls, profile, level, options, int(options.capo))
+
+
+def _voicing_table(
+    ev: Event, profile: HandProfile, cfg: LevelConfig, capo: int, memo: dict
+) -> dict[int, Sequence[Voicing]]:
+    """Voicings of the event's chord for each melody pitch it may take (exact or +-12)."""
+    if ev.melody_midi is None or ev.root_pc is None or ev.root_pc not in ev.chord_pcs:
+        return {}
+    if not cfg.bass_allowed(ev.beat_pos):
+        return {}
+    out: dict[int, Sequence[Voicing]] = {}
+    for m in (ev.melody_midi, ev.melody_midi + 12, ev.melody_midi - 12):
+        key = (ev.chord_pcs, ev.root_pc, m)
+        if key not in memo:
+            memo[key] = voicings(
+                ev.chord_pcs, ev.root_pc, m, profile.tuning, capo, cfg, profile=profile
+            )
+        out[m] = memo[key]
+    return out
+
+
+def arrange_with_capo(
+    ls: LeadSheet,
+    profile: HandProfile,
+    level: int,
+    options: ArrangeOptions,
+    capo: int,
+) -> TabIR:
+    """Arrange with a fixed capo (frets in the tab are relative to it)."""
     cfg = level_config(level)
     warnings: list[str] = []
-    capo = 0 if options.capo == "auto" else int(options.capo)  # capo search: stage 5
     texture = resolve_texture(options, cfg)
+    spec = texture_spec(texture)
 
-    events = build_events(ls)
+    events = build_events(ls, cfg.min_note_s)
     if options.sections is not None:
         keep = set(options.sections)
         events = [e for e in events if e.section in keep]
-    shift = choose_melody_octave(events, profile.tuning, capo, cfg.max_fret)
+    shift = choose_melody_octave(events, profile.tuning, capo, cfg.max_fret, cfg.melody_strings)
     if shift:
         events = [
             replace(e, melody_midi=e.melody_midi + shift) if e.melody_midi is not None else e
@@ -150,8 +205,10 @@ def arrange(
         warnings.append(
             f"melody played an octave {'lower' if shift < 0 else 'higher'} to fit the level"
         )
+    events = expand_events(events, ls, spec, cfg)
 
     cache: dict[tuple[object, ...], list[Candidate]] = {}
+    vmemo: dict[tuple[object, ...], list[Voicing]] = {}
     cands: list[list[Candidate]] = []
     for ev in events:
         key = (
@@ -161,9 +218,13 @@ def arrange(
             ev.chord_pcs,
             ev.root_pc,
             ev.beat_pos,
+            ev.kind,
+            ev.top_midi,
+            ev.alt_fifth,
         )
         if key not in cache:
-            cache[key] = candidates(ev, profile, cfg, capo, texture)
+            table = _voicing_table(ev, profile, cfg, capo, vmemo) if spec.voicing_notes else None
+            cache[key] = candidates(ev, profile, cfg, capo, texture, table)
         cands.append(cache[key])
 
     path, total = _solve(events, cands, profile, cfg)
@@ -205,9 +266,20 @@ def _shape_id(c: Candidate) -> str:
     parts = []
     if c.melody is not None:
         parts.append("melody" + {12: "_8va", -12: "_8vb"}.get(c.octave_shift, ""))
-    if c.bass is not None:
-        parts.append("open_bass" if c.bass[1] == 0 else "bass")
+    if c.voicing is not None:
+        parts.append(f"voicing:{c.voicing}")
+    else:
+        if c.bass is not None:
+            parts.append("open_bass" if c.bass[1] == 0 else "bass")
+        if c.harmony:
+            parts.append("fill")
     return "+".join(parts)
+
+
+def _role(note: tuple[int, int], c: Candidate) -> str:
+    if note == c.melody:
+        return "melody"
+    return "bass" if note == c.bass else "harmony"
 
 
 def _build_tab(
@@ -227,14 +299,23 @@ def _build_tab(
         [ls.grid.n_slots // bar_slots(ls) + (ls.grid.n_slots % bar_slots(ls) > 0)]
         + [(e.slot + e.dur_slots - 1) // bar_slots(ls) + 1 for e in events]
     )
-    bars = [Bar(index=i, section=section_at(ls, i * bar_slots(ls))) for i in range(n_bars)]
+    tempos = bar_tempos(ls, n_bars)
+    beat_bpm = beat_tempos(ls, n_bars)
+    bars = [
+        Bar(
+            index=i,
+            section=section_at(ls, i * bar_slots(ls)),
+            tempo_bpm=tempos[i],
+            beat_tempos=beat_bpm[i],
+        )
+        for i in range(n_bars)
+    ]
 
     frame: int = _NONE
     last_t = 0.0
     fast = 0
     played_melody = shifted = dropped = 0
     chord_cov: list[float] = []
-    difficulty: list[float] = []
     for ev, c in zip(events, chosen, strict=True):
         if ev.melody_midi is not None:
             if c.melody is None:
@@ -256,13 +337,12 @@ def _build_tab(
         if ev.chord_pcs:
             pcs = {tuning[s - 1] + capo + f for s, f in c.notes}
             chord_cov.append(len(set(ev.chord_pcs) & {p % 12 for p in pcs}) / len(ev.chord_pcs))
-        difficulty.append(max(0.0, w.phys * c.c_phys + w.move * move))  # open bonus can go < 0
         notes = [
             TabNote(
                 string=s,
                 fret=f,
                 midi=tuning[s - 1] + capo + f,
-                role="melody" if (s, f) == c.melody else "bass",
+                role=_role((s, f), c),
             )
             for s, f in c.notes
         ]
@@ -291,13 +371,14 @@ def _build_tab(
     if dropped:
         warnings.append(f"{dropped} melody notes left out (no playable position)")
     spans = [c.span_mm for c in chosen]
-    return TabIR(
+    tab = TabIR(
         leadsheet_sha=ls.audio.sha256,
         profile=profile,
         level=level,
         capo=capo,
         tuning=list(tuning),
         tempo_bpm=ls.tempo_bpm,
+        start_s=round(ls.beats[0].t, 4),
         time_sig=(ls.meter.beats_per_bar, 4),
         subdiv=ls.grid.subdiv,
         bars=bars,
@@ -307,10 +388,12 @@ def _build_tab(
             fast_moves=fast,
             melody_coverage=round(played_melody / n_mel, 4) if n_mel else 0.0,
             chord_coverage=round(sum(chord_cov) / len(chord_cov), 4) if chord_cov else 0.0,
-            difficulty=round(sum(difficulty) / len(difficulty), 4) if difficulty else 0.0,
+            difficulty=0.0,
         ),
         warnings=warnings,
     )
+    tab.summary.difficulty = round(tab_difficulty(tab), 4)
+    return tab
 
 
 def _too_fast(prev: int, cur: int, dt: float, profile: HandProfile) -> bool:
