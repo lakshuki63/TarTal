@@ -23,7 +23,7 @@ from tartal import __version__
 from tartal.schema import AudioInfo as AudioInfoModel
 from tartal.schema import Grid, LeadSheet, Melody, Meter, Provenance
 
-from . import bass, beats, chords, melody, notes, sections, separate, tonic
+from . import bass, beats, chords, instrumental, melody, notes, sections, separate, tonic
 from .audio import MAX_BYTES, AudioTooLarge, Mode, load_audio, sha256_file
 from .cache import Cache, atomic_path
 from .gpu import StepTiming, gpu_step
@@ -31,7 +31,7 @@ from .grid import n_slots, slot_to_time
 
 log = logging.getLogger(__name__)
 
-PIPELINE_VERSION = "listen-4"
+PIPELINE_VERSION = "listen-5"
 SUBDIV = 4
 FALLBACK_VOICED_RATIO = 0.2
 STEPS = ("audio", "separate", "beats", "melody", "chroma", "chords", "bass", "fallback_notes")
@@ -93,9 +93,12 @@ def _resample(y: np.ndarray, sr: int, target: int) -> np.ndarray:
     return np.asarray(y if sr == target else soxr.resample(y, sr, target), dtype=np.float32)
 
 
-def model_versions(backend: Backend) -> dict[str, str]:
+def model_versions(backend: Backend, beats_per_bar: int | None = None) -> dict[str, str]:
+    """Cache key of the lead sheet: model and step versions plus the user's meter override."""
     return backend.versions | {
         "notes": notes.VERSION,
+        "instrumental": instrumental.VERSION,
+        "meter": str(beats_per_bar or "auto"),
         "tonic": tonic.VERSION,
         "sections": sections.VERSION,
         "listen": PIPELINE_VERSION,
@@ -112,11 +115,15 @@ def listen(
     mode: Mode = "research",
     cache_root: Path | None = None,
     backend: Backend | None = None,
+    beats_per_bar: int | None = None,
 ) -> ListenResult:
     """Audio file -> lead sheet, written to ``{cache}/{sha}/leadsheet@1.0.json``.
 
     ``force``: step names from ``STEPS`` to recompute, or ``"all"``.
+    ``beats_per_bar``: the user's meter (2-12) when the detected one is wrong.
     """
+    if beats_per_bar is not None and not 2 <= beats_per_bar <= 12:
+        raise ValueError(f"beats_per_bar must be 2-12, got {beats_per_bar}")
     path = Path(path)
     be: Backend = backend if backend is not None else ModelBackend()
     progress = on_progress or (lambda stage, fraction: None)
@@ -133,7 +140,7 @@ def listen(
     sha = sha256_file(path)
     cache = Cache(sha, cache_root)
     ls_path = cache.dir / f"leadsheet@{LeadSheet.model_fields['schema_version'].default}.json"
-    versions = model_versions(be)
+    versions = model_versions(be, beats_per_bar)
 
     if not forced and ls_path.exists():
         ls = LeadSheet.model_validate_json(ls_path.read_text(encoding="utf-8"))
@@ -227,7 +234,18 @@ def listen(
         )
         return np.asarray(ev["notes"])
 
-    ls = _assemble(sha, meta, bt, track, chroma, raw_chords, bass_events, fallback_events, versions)
+    ls = _assemble(
+        sha,
+        meta,
+        bt,
+        track,
+        chroma,
+        raw_chords,
+        bass_events,
+        fallback_events,
+        versions,
+        beats_per_bar,
+    )
     with atomic_path(ls_path) as tmp:
         tmp.write_text(ls.model_dump_json(indent=1), encoding="utf-8")
     timings.append(StepTiming("total", time.perf_counter() - t0))
@@ -245,11 +263,29 @@ def _assemble(
     bass_events: dict[str, np.ndarray],
     fallback_events: Callable[[], np.ndarray],
     versions: dict[str, str],
+    beats_per_bar: int | None = None,
 ) -> LeadSheet:
     warnings = list(meta["warnings"])
     duration = float(meta["trimmed_to_s"] or meta["duration_s"])
+    source = str(track["source"])
+    fb_stem = str(track["fallback"])
+    instrumental_song = source != "vocals"  # RMVPE is a vocal model: Basic Pitch on instruments
+    events: np.ndarray | None = None
 
-    beat_list, bpb = beats.build_beats(bt["beats"], bt["downbeats"])
+    def poly_notes() -> np.ndarray:
+        nonlocal events
+        events = fallback_events() if events is None else events
+        return events
+
+    beat_t, down_t = bt["beats"], bt["downbeats"]
+    if instrumental_song and beats.irregular(beat_t):
+        fixed = beats.regularise_beats(beat_t, down_t, poly_notes()[:, 0], beats_per_bar)
+        if fixed is not None:
+            beat_t, down_t, bpb_fixed = fixed
+            warnings.append(
+                f"irregular beats: rebuilt {bpb_fixed} even beats per detected bar from the notes"
+            )
+    beat_list, bpb = beats.build_beats(beat_t, down_t, beats_per_bar)
     if len(beat_list) < 2:
         warnings.append("fewer than 2 beats found: using a 120 bpm grid from 0 s")
         beat_list, bpb = beats.build_beats(np.arange(0.0, duration + 0.5, 0.5), np.array([0.0]))
@@ -266,31 +302,36 @@ def _assemble(
     )
     secs = sections.build_sections(chord_spans, total_slots, slots_per_bar)
 
-    source = str(track["source"])
-    fb_stem = str(track["fallback"])
-    instrumental = source != "vocals"  # RMVPE is a vocal model: use Basic Pitch on instruments
-    if instrumental:
+    floor = None
+    if instrumental_song:
         warnings.append(f"vocal stem near-silent: melody from Basic Pitch on the '{fb_stem}' stem")
+        floor = instrumental.register_floor(poly_notes())
+        if floor is not None:
+            warnings.append(f"two registers: notes under MIDI {floor} kept out of the melody")
     f0 = melody.f0_hz(track)
     rmvpe_notes = notes.segment_notes(f0, track["conf"], melody.HOP_S)
     by_section: dict[str, str] = {}
     raw = []
     fallback = []
-    events: np.ndarray | None = None
     for s in secs:
         t_a = slot_to_time(s.start_slot, beat_t, SUBDIV)
         t_b = slot_to_time(s.end_slot, beat_t, SUBDIV)
         first, last = s.start_slot == 0, s is secs[-1]
         in_sec = [n for n in rmvpe_notes if (first or n.onset >= t_a) and (last or n.onset < t_b)]
-        if instrumental or melody.voiced_ratio(f0, t_a, t_b) < FALLBACK_VOICED_RATIO:
-            events = fallback_events() if events is None else events
-            raw += bass.top_line(events, -np.inf if first else t_a, np.inf if last else t_b)
+        if instrumental_song or melody.voiced_ratio(f0, t_a, t_b) < FALLBACK_VOICED_RATIO:
+            raw += bass.top_line(
+                poly_notes(),
+                -np.inf if first else t_a,
+                np.inf if last else t_b,
+                floor=floor,
+                fold=instrumental_song,
+            )
             by_section[s.id] = f"basic_pitch:{fb_stem}"
             fallback.append(s.id)
         else:
             raw += in_sec
             by_section[s.id] = source
-    if fallback and not instrumental:
+    if fallback and not instrumental_song:
         where = ", ".join(fallback)
         warnings.append(f"melody from Basic Pitch on the '{fb_stem}' stem in {where}")
     raw.sort(key=lambda n: n.onset)

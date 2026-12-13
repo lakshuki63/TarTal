@@ -184,3 +184,66 @@ def test_solo_piano_uses_the_piano_stem_and_its_fallback(song, tmp_path):
     assert ls.melody.source_by_section == {"P1": "basic_pitch:piano", "P2": "basic_pitch:piano"}
     assert backend.calls["transcribe:piano"] == 1
     assert any("'piano' stem" in w for w in ls.warnings)
+
+
+def test_meter_override_is_used_and_part_of_the_cache_key(song, tmp_path):
+    backend = FakeBackend()
+    three = run(song, tmp_path, backend, beats_per_bar=3)
+    assert three.leadsheet.meter.beats_per_bar == 3
+    assert three.leadsheet.provenance.models["meter"] == "3"
+    auto = run(song, tmp_path, backend)
+    assert not auto.cached and auto.leadsheet.meter.beats_per_bar == 4
+    assert backend.calls["beats"] == 1  # only the assembly reran
+
+
+def test_meter_override_out_of_range_rejected(song, tmp_path):
+    with pytest.raises(ValueError, match="beats_per_bar"):
+        run(song, tmp_path, FakeBackend(), beats_per_bar=1)
+
+
+class RubatoPiano(FakeBackend):
+    """Solo piano in 3/8 (bars of 1.2 s, 16ths of 0.2 s): Beat This! finds the bar lines but
+    only one beat in every other bar; the left hand (45/52/57) plays in the right hand's
+    rests, and one right-hand note slips an octave up."""
+
+    BARS = np.arange(0.0, DUR, 1.2)
+
+    def __init__(self) -> None:
+        super().__init__(vocals_silent=True, voiced_until=DUR, instrument="piano")
+
+    def beats(self, mono, device):
+        self.calls["beats"] += 1
+        inner = (self.BARS[:-1:2] + self.BARS[1::2]) / 2
+        return {"beats": np.sort(np.r_[self.BARS, inner]), "downbeats": self.BARS}
+
+    def transcribe(self, wav_path: Path):
+        if wav_path.name.startswith("bass"):
+            return super().transcribe(wav_path)
+        self.calls[f"transcribe:{wav_path.name.split('@')[0]}"] += 1
+        rows = []
+        for b, t0 in enumerate(self.BARS):
+            for k, m in enumerate((76, 75, 76, 71, 74, 72)):
+                if b == 3 and k == 2:
+                    m = 88  # octave slip
+                if b % 2 and k >= 3:
+                    m = (45, 52, 57)[k - 3]  # right hand rests, left hand plays
+                rows.append([t0 + 0.2 * k, t0 + 0.2 * k + 0.18, m, 0.6])
+            rows.append([t0, t0 + 0.5, 45, 0.5])
+        return {"notes": np.array(rows, dtype=float)}
+
+
+def test_rubato_solo_piano_gets_its_meter_right_hand_and_octaves_back(song, tmp_path):
+    ls = run(song, tmp_path, RubatoPiano()).leadsheet
+    assert ls.meter.beats_per_bar == 3
+    downs = [b.t for b in ls.beats if b.downbeat]
+    assert downs[:5] == pytest.approx(list(RubatoPiano.BARS[:5]))
+    midi = [n.midi for n in ls.melody.notes]
+    assert min(midi) >= 71  # no left-hand note
+    assert 88 not in midi and 76 in midi
+    assert any("irregular beats" in w for w in ls.warnings)
+    assert any("two registers" in w for w in ls.warnings)
+
+
+def test_vocal_song_beats_untouched(song, tmp_path):
+    ls = run(song, tmp_path, FakeBackend()).leadsheet
+    assert not any("irregular" in w or "registers" in w for w in ls.warnings)

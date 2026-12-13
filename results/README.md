@@ -9,6 +9,7 @@ results/
 ├─ 03-hand-model/       summary.md (test values, coverage)
 ├─ 04-arranger-v1/      summary.md, screenshot of the viewer
 ├─ 05-levels-capo/      playtest.md, monotonicity.csv
+├─ 05b-instrumental-melody/ summary.md, timing.csv (Listen fix for instrumental songs)
 ├─ 06-indian-music/     listening-notes.md, sa_error.csv
 ├─ 07a-eval-metrics/    summary.md
 ├─ 07b-tab-lm/          training.md (loss curve PNG, perplexity, config)

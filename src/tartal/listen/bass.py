@@ -13,6 +13,7 @@ import numpy.typing as npt
 from tartal.schema import BassNote
 
 from .grid import time_to_slot
+from .instrumental import fold_octaves
 from .notes import RawNote
 
 VERSION = "basic-pitch-0.4.0-onnx"
@@ -62,17 +63,27 @@ def bass_line(
 
 
 def top_line(
-    events: npt.ArrayLike, start_s: float, end_s: float, min_dur_s: float = 0.06
+    events: npt.ArrayLike,
+    start_s: float,
+    end_s: float,
+    min_dur_s: float = 0.06,
+    *,
+    floor: int | None = None,
+    fold: bool = False,
 ) -> list[RawNote]:
     """Skyline melody from polyphonic notes with onsets in [start_s, end_s) (fallback melody).
 
+    Notes under ``floor`` (``instrumental.register_floor``: the lower hand) are never melody.
     Highest note per onset; a note starting more than a fifth under a still-sounding melody
-    note is accompaniment and skipped (legato steps down are kept); notes over an octave
-    from both neighbours are dropped; the result is monophonic (each note ends where the
-    next starts).
+    note is accompaniment and skipped (legato steps down are kept); with ``fold``, octave
+    slips are folded back to their line (``instrumental.fold_octaves``); notes still over an
+    octave from both neighbours are dropped; the result is monophonic (each note ends where
+    the next starts).
     """
     ev = np.asarray(events, dtype=np.float64).reshape(-1, 4)
     ev = ev[(ev[:, 0] >= start_s) & (ev[:, 0] < end_s)]
+    if floor is not None:
+        ev = ev[np.rint(ev[:, 2]) >= floor]
     ev = ev[np.lexsort((-ev[:, 2], ev[:, 0]))]
     groups: list[np.ndarray] = []
     for row in ev:
@@ -87,6 +98,9 @@ def top_line(
         if held is not None and r[0] < held[1] - _LEGATO_S and r[2] < held[2] - _ACCOMP_BELOW:
             continue  # well under a still-sounding melody note: accompaniment
         sky.append(r.copy())
+    if fold:
+        for r, m in zip(sky, fold_octaves([int(r[2]) for r in sky]), strict=True):
+            r[2] = m
     keep = [
         r
         for k, r in enumerate(sky)

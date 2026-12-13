@@ -49,6 +49,10 @@ def listen(
     ] = None,
     out: Annotated[Path | None, typer.Option(help="also copy the lead sheet here")] = None,
     device: Annotated[str, typer.Option(help="auto, cuda or cpu")] = "auto",
+    beats_per_bar: Annotated[
+        int | None,
+        typer.Option(min=2, max=12, help="the song's meter when the detected one is wrong"),
+    ] = None,
 ) -> None:
     """Audio file -> lead sheet JSON (cached by audio hash)."""
     import shutil
@@ -59,7 +63,7 @@ def listen(
     from tartal.listen.pipeline import listen as run_listen
 
     try:
-        result = run_listen(audio, force=force or (), device=device)
+        result = run_listen(audio, force=force or (), device=device, beats_per_bar=beats_per_bar)
     except (FileNotFoundError, UnsupportedAudio, AudioTooLong, AudioTooLarge, ValueError) as e:
         console.print(f"[red]{type(e).__name__}: {e}[/red]")
         raise typer.Exit(code=2) from e
