@@ -26,10 +26,10 @@ flowchart TB
         CHAT[Chat panel]
     end
 
-    subgraph SERVER["Backend: Docker / WSL2"]
+    subgraph SERVER["Backend: FastAPI + Huey + Redis (Docker Compose)"]
         API[FastAPI<br/>REST + job status]
-        Q[(Redis queue)]
-        W[RQ worker<br/>GPU]
+        Q[(Redis<br/>Docker container)]
+        W[Huey worker<br/>1 thread, GPU]
         AG[Agent<br/>Claude / Ollama<br/>picks parameters only]
         STORE[(Storage + cache<br/>keyed by audio SHA-256)]
     end
@@ -99,7 +99,15 @@ uv sync --extra models       # GPU models: torch 2.5.1 (CUDA 12.4), Demucs, Beat
 uv run --extra models python scripts/fetch_weights.py   # RMVPE weights (+ warms Demucs / Beat This! caches)
 ```
 
-The `Makefile` wraps these (`make setup`, `make setup-models`, `make weights`). On native Windows use `mingw32-make` or run the `uv` commands directly. The plan's target environment is WSL2 Ubuntu; the API worker (stage 9) must run on Linux.
+The `Makefile` wraps these (`make setup`, `make setup-models`, `make weights`). On native Windows use `mingw32-make` or run the `uv` commands directly.
+
+Development happens on native Windows; no WSL distro is needed. From stage 9 the job queue needs Redis, which runs as one Docker Desktop container:
+
+```bash
+docker run -d --name tartal-redis -p 6379:6379 --restart unless-stopped redis:7-alpine
+```
+
+The worker is [Huey](https://huey.readthedocs.io/) with a thread worker (`huey_consumer tartal.api.tasks.huey -k thread -w 1`), which runs the same on Windows and in the Linux deploy image. RQ is not used because it needs `fork()`. If Docker is unavailable, [Memurai](https://www.memurai.com/) is a Redis-compatible server for Windows. Deployment uses `docker compose up` (API, worker, Redis).
 
 ## Commands
 
