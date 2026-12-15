@@ -14,6 +14,7 @@ from tartal.schema import (
     HandProfile,
     LeadSheet,
     TabIR,
+    TabNote,
 )
 
 
@@ -203,9 +204,12 @@ def test_unknown_texture_rejected() -> None:
         ArrangeOptions(texture="strumming")
 
 
-def test_tab_accepts_schema_1_0_and_defaults_to_1_1(load_fixture) -> None:
+def test_tab_accepts_schema_1_0_and_1_1_and_defaults_to_1_2(load_fixture) -> None:
     data = load_fixture("tab.example.json")
-    assert TabIR.model_validate(data).schema_version == "1.1"
+    assert TabIR.model_validate(data).schema_version == "1.2"
+    assert TabIR.model_fields["schema_version"].default == "1.2"
+    data["schema_version"] = "1.1"
+    TabIR.model_validate(data)
     data["schema_version"] = "1.0"
     del data["summary"]["capo_costs"], data["summary"]["capo_auto"]
     tab = TabIR.model_validate(data)
@@ -219,3 +223,17 @@ def test_capo_costs_keys_are_capos(load_fixture) -> None:
     data["summary"]["capo_costs"] = {"9": 1.0}
     with pytest.raises(ValidationError):
         TabIR.model_validate(data)
+
+
+# --- schema 1.2 (stage 6): grace technique, Indian-mode tabs --------------------------------------
+
+
+@pytest.mark.parametrize("tech", ["grace:5", "slide_to", "vibrato", "bend:50", "grace:0"])
+def test_stage6_techniques_accepted(tech: str) -> None:
+    TabNote(string=2, fret=3, role="melody", midi=64, technique=tech)
+
+
+@pytest.mark.parametrize("tech", ["grace", "grace:-1", "slide", "gamak"])
+def test_unknown_techniques_rejected(tech: str) -> None:
+    with pytest.raises(ValidationError):
+        TabNote(string=2, fret=3, role="melody", midi=64, technique=tech)

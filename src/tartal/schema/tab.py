@@ -23,7 +23,10 @@ from .profile import HandProfile
 
 NoteRole = Literal["melody", "bass", "harmony", "drone"]
 
-_TECHNIQUE_RE = re.compile(r"^(slide_to|slide_from|vibrato|hammer|pull|let_ring|bend:-?\d+)$")
+# grace:<fret> (tab 1.2, stage 6): a grace note on the same string just before this note.
+_TECHNIQUE_RE = re.compile(
+    r"^(slide_to|slide_from|vibrato|hammer|pull|let_ring|bend:-?\d+|grace:\d+)$"
+)
 
 
 class TabNote(Model):
@@ -96,7 +99,7 @@ class TabSummary(Model):
 
 
 class TabIR(Model):
-    schema_version: Literal["1.0", "1.1"] = TAB_SCHEMA_VERSION
+    schema_version: Literal["1.0", "1.1", "1.2"] = TAB_SCHEMA_VERSION
     leadsheet_sha: str = Field(min_length=1)
     profile: HandProfile
     level: Level

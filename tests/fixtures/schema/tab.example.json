@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "leadsheet_sha": "9f2c0000000000000000000000000000000000000000000000000000000000ab",
   "profile": { "max_span_mm": 100.0, "scale_length_mm": 648.0, "level": 1,
                "tuning": [64, 59, 55, 50, 45, 40], "left_handed": false,
@@ -10,8 +10,8 @@
     { "index": 0, "section": "P1", "tempo_bpm": 91.4, "beat_tempos": [90.2, 91.8, 92.0, 91.6],
       "events": [
         { "slot": 0, "dur_slots": 4,
-          "notes": [ { "string": 2, "fret": 3, "role": "melody", "midi": 64, "technique": null },
-                     { "string": 5, "fret": 0, "role": "bass",   "midi": 47, "technique": null } ],
+          "notes": [ { "string": 2, "fret": 3, "role": "melody", "midi": 64, "technique": "grace:5" },
+                     { "string": 5, "fret": 0, "role": "drone",  "midi": 47, "technique": null } ],
           "shape": { "id": "melody+open_bass", "barre": null, "fingers": 1,
                      "span_mm": 0.0, "position_fret": 3 },
           "cost": { "phys": 0.12, "music": 0.0, "move": 0.05, "lm": null } },

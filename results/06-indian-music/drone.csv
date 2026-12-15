@@ -1,0 +1,13 @@
+song,category,drone_share,held_tone_share,auto_on,drone_in_leadsheet
+golden,western,1.0,0.506,False,0.0
+golden.on,indian,1.0,0.506,False,1.0
+S01,indian,0.0,0.0,False,0.0
+S02,western,0.0,0.0,False,0.0
+S03,indian,0.0,0.0,False,0.0
+S04,indian,0.0,0.0,False,0.0
+S05,indian,0.074,0.838,False,0.074
+S06,indian,0.114,0.68,False,0.114
+S07,indian,0.127,0.545,False,0.127
+S08,indian,0.051,0.759,False,0.051
+S09,indian,0.425,0.838,True,0.425
+S10,western,0.03,1.0,False,0.0

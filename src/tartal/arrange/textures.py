@@ -12,6 +12,10 @@ Texture definitions live in ``configs/levels.yaml`` (``textures:``), read as ``T
   under the melody (barres allowed by the level).
 - ``fingerstyle_full`` (L5): L4 + the fills on held notes.
 
+Indian (stage 6): no texture event is added under a sliding note (the slide needs the hand) or
+inside a drone region (the drone Sa on the downbeats is the accompaniment there), and drone events
+get no fills or chord voicings: only the bass (Sa, or Pa as the alternating fifth).
+
 Pure: no I/O beyond the cached YAML config.
 """
 
@@ -26,7 +30,7 @@ from tartal.hand.levels import LevelConfig, TextureSpec
 from tartal.hand.shapes import Voicing
 from tartal.schema import LeadSheet
 
-from .events import Event, chord_at, retime
+from .events import Event, chord_at, is_indian, retime
 
 TEXTURES: tuple[str, ...] = (
     "melody",
@@ -58,7 +62,11 @@ def _pitch(note: Note, tuning: Sequence[int], capo: int) -> int:
 
 
 def expand_events(
-    events: Sequence[Event], ls: LeadSheet, spec: TextureSpec, cfg: LevelConfig
+    events: Sequence[Event],
+    ls: LeadSheet,
+    spec: TextureSpec,
+    cfg: LevelConfig,
+    indian: bool = True,
 ) -> list[Event]:
     """Add the texture's accompaniment-only events and mark alternating-bass beats.
 
@@ -74,6 +82,12 @@ def expand_events(
     taken = {e.slot for e in events}
     first, last = events[0].slot, events[-1].slot + events[-1].dur_slots
     by_slot = sorted(events, key=lambda e: e.slot)
+    regions = [(r.start_slot, r.end_slot) for r in ls.drone] if indian and is_indian(ls) else []
+    sliding = [
+        (e.slot, e.melody_end or e.slot + e.dur_slots)
+        for e in events
+        if e.ornament is not None and e.ornament[0] == "slide"
+    ]
 
     new: list[Event] = []
     held: int | None = None
@@ -86,6 +100,8 @@ def expand_events(
                 held, held_end = e.melody_midi, e.melody_end or e.slot + e.dur_slots
             k += 1
         if slot in taken or slot < first:
+            continue
+        if any(a <= slot < b for a, b in regions) or any(a < slot < b for a, b in sliding):
             continue
         on_beat = slot % subdiv == 0
         beat_pos = (slot // subdiv) % bpb if on_beat else None
@@ -195,6 +211,8 @@ def accompaniment(
     basses = _bass_notes(ev, spec, cfg, tuning, capo, melody, top)
     opts += [Accompaniment(b) for b in basses]
 
+    if ev.drone:  # drone: the bass (Sa / Pa) only
+        return opts
     if ev.kind == "fill" and spec.fills:
         for fill in _fill_sets(ev, spec, cfg, tuning, capo):
             opts.append(Accompaniment(None, fill))

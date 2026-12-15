@@ -10,7 +10,7 @@ results/
 ├─ 04-arranger-v1/      summary.md, screenshot of the viewer
 ├─ 05-levels-capo/      playtest.md, monotonicity.csv
 ├─ 05b-instrumental-melody/ summary.md, timing.csv (Listen fix for instrumental songs)
-├─ 06-indian-music/     listening-notes.md, sa_error.csv
+├─ 06-indian-music/     summary.md, listening-notes.md, sa/drone/ornaments/slides/timing.csv
 ├─ 07a-eval-metrics/    summary.md
 ├─ 07b-tab-lm/          training.md (loss curve PNG, perplexity, config)
 ├─ 08-rerank-baselines/ systems.csv (4 systems on dev songs)

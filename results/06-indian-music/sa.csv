@@ -1,0 +1,13 @@
+song,category,indian,sa,sa_hz,sa_conf,raga_pcs,western_key,owner_sa,sa_capo,capo_L1,capo_L3,capo_L5
+golden,western,False,,,,,E,,,0,0,7
+golden.on,indian,True,E,164.594,0.246,E F F# G A A# B C D,E,,0,0,0,0
+S01,indian,True,D,146.778,0.009,D E G A B C,A,,0,0,0,0
+S02,western,False,,,,,E,,,0,0,5
+S03,indian,True,A,110.0,0.098,A B C D E G,A,,0,0,0,0
+S04,indian,True,G,195.139,0.411,G A B C C# D E F#,G,,3,0,0,0
+S05,indian,True,D,144.641,0.052,D E F# G A A# B C C#,D,,0,7,0,0
+S06,indian,True,D#,152.755,0.017,D# F G G# A# B C C# D,G,,1,1,1,1
+S07,indian,True,F,174.313,0.064,F G G# A A# C C# D# E,F,,1,0,1,1
+S08,indian,True,D,146.827,0.323,D E F# G G# A B C#,D,,0,0,0,0
+S09,indian,True,D,146.26,0.121,D D# E F G G# A A# C C#,D,,0,0,0,0
+S10,western,False,,,,,G#,,,1,1,1
