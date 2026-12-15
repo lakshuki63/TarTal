@@ -53,6 +53,15 @@ def listen(
         int | None,
         typer.Option(min=2, max=12, help="the song's meter when the detected one is wrong"),
     ] = None,
+    indian: Annotated[
+        str, typer.Option(help="Indian features (Sa, drone, raga, gamak): auto, on or off")
+    ] = "auto",
+    tala: Annotated[
+        str | None, typer.Option(help="dadra, rupak, keherwa or teentaal (bars follow the vibhag)")
+    ] = None,
+    sam_beat: Annotated[
+        int, typer.Option(min=0, help="beat index of sam (in the lead sheet without a tala)")
+    ] = 0,
 ) -> None:
     """Audio file -> lead sheet JSON (cached by audio hash)."""
     import shutil
@@ -63,7 +72,15 @@ def listen(
     from tartal.listen.pipeline import listen as run_listen
 
     try:
-        result = run_listen(audio, force=force or (), device=device, beats_per_bar=beats_per_bar)
+        result = run_listen(
+            audio,
+            force=force or (),
+            device=device,
+            beats_per_bar=beats_per_bar,
+            indian_mode=indian,  # type: ignore[arg-type]
+            tala=tala,
+            sam_beat=sam_beat,
+        )
     except (FileNotFoundError, UnsupportedAudio, AudioTooLong, AudioTooLarge, ValueError) as e:
         console.print(f"[red]{type(e).__name__}: {e}[/red]")
         raise typer.Exit(code=2) from e
@@ -93,6 +110,9 @@ def arrange(
             "fingerstyle_alt_bass, fingerstyle_full"
         ),
     ] = "auto",
+    indian: Annotated[
+        str, typer.Option(help="use the lead sheet's Indian features: auto (if present) or off")
+    ] = "auto",
     out: Annotated[Path | None, typer.Option(help="tab JSON path (default: next to input)")] = None,
 ) -> None:
     """Lead sheet -> tab JSON for a hand profile and level."""
@@ -106,7 +126,11 @@ def arrange(
     try:
         ls = LeadSheet.model_validate_json(leadsheet.read_text(encoding="utf-8"))
         options = ArrangeOptions.model_validate(
-            {"capo": capo if capo == "auto" else int(capo), "texture": texture}
+            {
+                "capo": capo if capo == "auto" else int(capo),
+                "texture": texture,
+                "indian_mode": indian,
+            }
         )
         profile = HandProfile(max_span_mm=span, scale_length_mm=scale, level=level)
     except (OSError, ValueError, ValidationError) as e:

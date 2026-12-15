@@ -8,7 +8,7 @@
 # min_note_s   shortest time (s) between two melody/bass onsets; a closer note is merged into the
 #              previous one (the longer keeps its pitch). Kept notes stay on their own slot and rests
 #              are never filled, so the tab keeps the song's rhythm (0 = keep every note)
-# ornaments    slides/vibrato/bends allowed
+# ornaments    Indian ornaments from the lead sheet: none | slides | all (slide, vibrato, bend, grace)
 # bass_beats   beat positions in the bar (0 = downbeat) where the arranger may add a bass note, or all
 # melody_strings  strings the melody may use (level 1: 1-3, the treble strings)
 # w            cost weights:
@@ -38,7 +38,7 @@ levels:
     barre: none
     texture: melody_open_bass
     min_note_s: 0.20
-    ornaments: false
+    ornaments: none
     bass_beats: [0]
     melody_strings: [1, 2, 3]
     w: {phys: 1.0, stretch: 2.0, fingers: 0.6, barre: 5.0, pos: 1.0, open: 0.4, move: 1.5,
@@ -49,7 +49,7 @@ levels:
     barre: none
     texture: melody_bass_13
     min_note_s: 0.15
-    ornaments: false
+    ornaments: none
     bass_beats: [0, 2]
     melody_strings: [1, 2, 3, 4]
     w: {phys: 1.0, stretch: 1.8, fingers: 0.5, barre: 4.0, pos: 0.8, open: 0.3, move: 1.3,
@@ -60,7 +60,7 @@ levels:
     barre: partial
     texture: arpeggio
     min_note_s: 0
-    ornaments: false
+    ornaments: slides
     bass_beats: [0, 2]  # spec: beat 1; 1+3 so level 3 never has less bass than level 2
     w: {phys: 1.0, stretch: 1.5, fingers: 0.4, barre: 2.0, pos: 0.6, open: 0.2, move: 1.0,
         melody: 3.0, chord: 0.8, bass: 0.8, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2, fill: 0.25}
@@ -70,7 +70,7 @@ levels:
     barre: full
     texture: fingerstyle_alt_bass
     min_note_s: 0
-    ornaments: false
+    ornaments: slides
     bass_beats: all
     w: {phys: 1.0, stretch: 1.2, fingers: 0.3, barre: 1.0, pos: 0.4, open: 0.1, move: 0.8,
         melody: 3.0, chord: 1.0, bass: 1.0, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2, fill: 0.25}
@@ -80,7 +80,7 @@ levels:
     barre: full
     texture: fingerstyle_full
     min_note_s: 0
-    ornaments: true
+    ornaments: all
     bass_beats: all
     w: {phys: 1.0, stretch: 1.0, fingers: 0.2, barre: 0.5, pos: 0.2, open: 0.05, move: 0.6,
         melody: 3.0, chord: 1.2, bass: 1.0, lm: 0.5, melody_octave: 1.5, missing_bass: 0.2, fill: 0.25}

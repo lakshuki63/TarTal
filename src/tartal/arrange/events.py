@@ -2,7 +2,17 @@
 
 Grid facts used here (01-interfaces §1, CONTEXT): slot 0 is ``beats[0]``, a downbeat; a beat falls
 on every ``subdiv``-th slot; bar ``b`` covers slots ``[b, b+1) * beats_per_bar * subdiv``.
-Ornaments are ignored until stage 6.
+
+Indian features (stage 6, when the lead sheet has them and ``indian`` is true):
+- ``ornament``: the melody note's ornament as ``(kind, value)``, kept per the level's
+  ``ornaments`` (none | slides | all): ``("slide", 0)`` only when the next melody note starts where
+  this one ends and has the slide's target pitch; ``("vibrato", 0)``; ``("bend", cents)``;
+  ``("grace", semitones from the main note)``.
+- Drone regions: chords are ignored there; each event's harmony is Sa + Pa (Sa + Ma when the raga
+  has no Pa; Sa alone when it has neither), root and bass Sa, ``drone=True``. Downbeats inside a
+  drone region where no melody note sounds get an accompaniment-only ``beat`` event, so the drone
+  Sa can ring in the singer's pauses (a held note is never cut).
+- ``sam``: the first beat of a tala cycle (only with ``meter.tala``).
 
 ``min_note_s`` (levels 1-2): a melody or bass note starting less than that many seconds after the
 previous kept note is merged into it (the longer of the two keeps its pitch). Kept notes keep their
@@ -19,6 +29,7 @@ from typing import Literal
 
 import numpy as np
 
+from tartal.indian.tala import is_sam
 from tartal.listen.grid import slot_to_time, time_to_slot
 from tartal.schema import LeadSheet
 
@@ -42,6 +53,9 @@ class Event:
     melody_end: int | None = None  # end slot of this event's melody note (it may ring past dur)
     held_midi: int | None = None  # fill/beat events: melody pitch sounding (or last played)
     alt_fifth: bool = False  # alternating bass: play the chord's fifth instead of the root
+    ornament: tuple[str, int] | None = None  # (slide|vibrato|bend|grace, value), see module doc
+    drone: bool = False  # inside a drone region: harmony = Sa (+ Pa)
+    sam: bool = False  # first beat of a tala cycle
 
     @property
     def bass_target_pc(self) -> int | None:
@@ -159,8 +173,59 @@ def chord_at(ls: LeadSheet, slot: int) -> object | None:
     return None
 
 
-def build_events(ls: LeadSheet, min_note_s: float = 0.0) -> list[Event]:
-    """Merge melody, bass and chord onsets on the slot grid, in slot order."""
+ORNAMENT_KINDS = {"none": (), "slides": ("slide",), "all": ("slide", "vibrato", "bend", "grace")}
+
+
+def is_indian(ls: LeadSheet) -> bool:
+    """The lead sheet carries Indian features (Listen ran in Indian mode)."""
+    return ls.key is not None and ls.key.mode == "raga" and ls.tonic is not None
+
+
+def drone_pcs(ls: LeadSheet) -> tuple[int, ...]:
+    """Sa + Pa (Sa + Ma without Pa, Sa alone without both), as absolute pitch classes."""
+    assert ls.tonic is not None
+    sa = ls.tonic.pc
+    allowed = set(ls.key.allowed_pcs) if ls.key is not None and ls.key.allowed_pcs else None
+    for interval in (7, 5):
+        if allowed is None or (sa + interval) % 12 in allowed:
+            return (sa, (sa + interval) % 12)
+    return (sa,)
+
+
+def _ornaments(
+    ls: LeadSheet, mel_notes: Sequence[tuple[int, int, int]], kinds: tuple[str, ...]
+) -> dict[int, tuple[str, int]]:
+    """slot -> (kind, value) for the kept melody notes whose ornament the level keeps."""
+    if not kinds:
+        return {}
+    src = {n.slot: n for n in ls.melody.notes}
+    out: dict[int, tuple[str, int]] = {}
+    for k, (slot, dur, midi) in enumerate(mel_notes):
+        n = src.get(slot)
+        o = n.ornament if n is not None and n.midi == midi else None
+        if o is None or o.type not in kinds:
+            continue
+        if o.type == "slide":
+            nxt = mel_notes[k + 1] if k + 1 < len(mel_notes) else None
+            if nxt is not None and nxt[0] == slot + dur and nxt[2] == o.to_midi != midi:
+                out[slot] = ("slide", 0)
+        elif o.type == "vibrato":
+            out[slot] = ("vibrato", 0)
+        elif o.type == "bend":
+            out[slot] = ("bend", round(o.cents))
+        elif o.from_midi != midi:  # grace
+            out[slot] = ("grace", o.from_midi - midi)
+    return out
+
+
+def build_events(
+    ls: LeadSheet, min_note_s: float = 0.0, ornaments: str = "none", indian: bool = True
+) -> list[Event]:
+    """Merge melody, bass and chord onsets on the slot grid, in slot order.
+
+    ``ornaments``: the level's setting (none | slides | all); ``indian``: use the lead sheet's
+    Indian features (drone, ornaments, sam) when it has them.
+    """
     subdiv = ls.grid.subdiv
     beats = [b.t for b in ls.beats]
     if len(beats) < 2:
@@ -176,6 +241,14 @@ def build_events(ls: LeadSheet, min_note_s: float = 0.0) -> list[Event]:
         [(n.slot, n.dur_slots, n.midi) for n in ls.melody.notes], grid_t, min_note_s
     )
     melody = {s: (m, d) for s, d, m in mel_notes}  # slot -> (midi, dur); monophonic
+    indian = indian and is_indian(ls)
+    orn = _ornaments(ls, mel_notes, ORNAMENT_KINDS[ornaments]) if indian else {}
+    regions = [(r.start_slot, r.end_slot) for r in ls.drone] if indian else []
+    tala = ls.meter.tala if indian else None
+
+    def in_drone(slot: int) -> bool:
+        return any(a <= slot < b for a, b in regions)
+
     raw_bass: dict[int, tuple[int, int]] = {}  # slot -> (midi, dur_slots)
     for b in ls.bass:
         if b.slot not in raw_bass or b.midi < raw_bass[b.slot][0]:
@@ -189,7 +262,23 @@ def build_events(ls: LeadSheet, min_note_s: float = 0.0) -> list[Event]:
     }
     chords = sorted(ls.chords, key=lambda c: c.slot)
     chord_starts = [c.slot for c in chords]
-    starts = sorted({*melody, *bass, *(c.slot for c in chords if c.label != "N")})
+    # nothing starts under a sliding note: the slide needs the hand and must reach its target
+    slides = [(s, s + melody[s][1]) for s, o in orn.items() if o[0] == "slide"]
+    for s_slot in [b for b in bass if any(a < b < z for a, z in slides)]:
+        del bass[s_slot]
+    chord_onsets = {
+        c.slot
+        for c in chords
+        if c.label != "N" and not in_drone(c.slot) and not any(a < c.slot < z for a, z in slides)
+    }
+    drone_beats: set[int] = set()
+    if regions:
+        sounding = sorted((s, s + d) for s, (_, d) in melody.items())
+        for r_a, r_b in regions:
+            for slot in range(-(-r_a // bar_slots(ls)) * bar_slots(ls), r_b, bar_slots(ls)):
+                if not any(s <= slot < e for s, e in sounding):
+                    drone_beats.add(slot)
+    starts = sorted({*melody, *bass, *chord_onsets, *drone_beats})
 
     end_slot = max(
         [ls.grid.n_slots]
@@ -204,6 +293,8 @@ def build_events(ls: LeadSheet, min_note_s: float = 0.0) -> list[Event]:
         # bass-only events last as long as the bass note, chord-only ones until the next event
         if slot in melody:
             own = melody[slot][1]
+        elif slot in drone_beats and slot not in bass:
+            own = min(nxt - slot, bar_slots(ls))
         elif slot in bass:
             own = bass[slot][1]
         else:
@@ -214,7 +305,9 @@ def build_events(ls: LeadSheet, min_note_s: float = 0.0) -> list[Event]:
         chord = chords[k] if k >= 0 and slot < chords[k].slot + chords[k].dur_slots else None
         if chord is not None and chord.label == "N":
             chord = None
+        drone = in_drone(slot)
 
+        beat_pos = (slot // subdiv) % ls.meter.beats_per_bar if slot % subdiv == 0 else None
         t = onset_t[i]
         t_next = slot_to_time(slot + dur, beats, subdiv) if i + 1 == len(starts) else onset_t[i + 1]
         events.append(
@@ -224,15 +317,19 @@ def build_events(ls: LeadSheet, min_note_s: float = 0.0) -> list[Event]:
                 t_s=t,
                 dt_s=max(t_next - t, 1e-3),
                 melody_midi=melody[slot][0] if slot in melody else None,
-                bass_midi=bass[slot][0] if slot in bass else None,
-                chord_pcs=tuple(chord.pcs) if chord else (),
-                root_pc=chord.root_pc if chord else None,
-                bass_pc=chord.bass_pc if chord else None,
-                chord_conf=chord.confidence if chord else 0.0,
+                bass_midi=bass[slot][0] if slot in bass and not drone else None,
+                chord_pcs=drone_pcs(ls) if drone else tuple(chord.pcs) if chord else (),
+                root_pc=ls.tonic.pc if drone and ls.tonic else chord.root_pc if chord else None,
+                bass_pc=ls.tonic.pc if drone and ls.tonic else chord.bass_pc if chord else None,
+                chord_conf=1.0 if drone else chord.confidence if chord else 0.0,
                 section=section_at(ls, slot),
-                beat_pos=(slot // subdiv) % ls.meter.beats_per_bar if slot % subdiv == 0 else None,
+                beat_pos=beat_pos,
                 bar=slot // bar_slots(ls),
+                kind="beat" if slot in drone_beats and slot not in melody else "main",
                 melody_end=slot + melody[slot][1] if slot in melody else None,
+                ornament=orn.get(slot),
+                drone=drone,
+                sam=is_sam(slot // bar_slots(ls), beat_pos, tala),
             )
         )
     return events

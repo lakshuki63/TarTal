@@ -48,7 +48,7 @@ class LevelConfig(_Cfg):
     barre: Literal["none", "partial", "full"]
     texture: str
     min_note_s: float = Field(ge=0)  # shortest time between onsets (s); closer notes merge
-    ornaments: bool
+    ornaments: Literal["none", "slides", "all"]  # Indian ornaments kept from the lead sheet
     bass_beats: list[int] | Literal["all"]  # beat positions (0 = downbeat) allowing a bass note
     melody_strings: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6])
     w: Weights

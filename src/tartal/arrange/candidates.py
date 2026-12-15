@@ -8,7 +8,10 @@ midi`` and fret <= ``max_fret``; if there is none, the same note an octave up or
 
 Extra music costs on top of ``c_music``: ``w.melody_octave`` for an octave-moved melody,
 ``w.missing_bass`` for no bass where the texture wants one (downbeats; every allowed beat with an
-alternating bass), ``w.fill`` for a fill event left empty.
+alternating bass; twice that on sam), ``w.fill`` for a fill event left empty.
+
+Raga filter (stage 6): with ``allowed_pcs`` (the lead sheet's raga pitch set) accompaniment notes
+outside the set are not offered; the melody is never filtered.
 """
 
 from __future__ import annotations
@@ -85,6 +88,7 @@ def candidates(
     capo: int,
     texture: str,
     chord_voicings: dict[int, Sequence[Voicing]] | None = None,
+    allowed_pcs: frozenset[int] | None = None,
 ) -> list[Candidate]:
     """Rule-valid candidates for one event, cheapest first (ties broken by notes), at most K_MAX.
 
@@ -122,6 +126,10 @@ def candidates(
         mel_midi = None if ev.melody_midi is None else ev.melody_midi + shift
         voic = (chord_voicings or {}).get(mel_midi, ()) if mel_midi is not None else ()
         for acc in accompaniment(ev, spec, level_cfg, tuning, capo, mel, mel_midi, voic):
+            if allowed_pcs is not None and any(
+                (tuning[s - 1] + capo + f) % 12 not in allowed_pcs for s, f in acc.notes
+            ):
+                continue
             notes = tuple(sorted(n for n in (mel, *acc.notes) if n is not None))
             if not notes or notes in seen or check(notes, capo, profile, level_cfg, melody=mel):
                 continue
@@ -129,7 +137,7 @@ def candidates(
             ctx = EventContext(melody_midi=mel_midi, **ctx_base)  # type: ignore[arg-type]
             music = c_music(notes, ctx, level_cfg)
             music += w.melody_octave * (shift != 0)
-            music += w.missing_bass * (bass_wanted and acc.bass is None)
+            music += w.missing_bass * (1 + ev.sam) * (bass_wanted and acc.bass is None)
             music += w.fill * (ev.kind == "fill" and not acc.harmony)
             phys = c_phys(notes, capo, profile, level_cfg)
             fing = finger(notes, capo)
@@ -161,7 +169,7 @@ def rest_candidate(ev: Event, level_cfg: LevelConfig, texture: str = "melody_bas
     """Empty event: costs a missing melody, a wanted bass and a fill, so it is a last resort."""
     w = level_cfg.w
     music = w.melody * (ev.melody_midi is not None)
-    music += w.missing_bass * wants_bass(ev, texture_spec(texture), level_cfg)
+    music += w.missing_bass * (1 + ev.sam) * wants_bass(ev, texture_spec(texture), level_cfg)
     music += w.fill * (ev.kind == "fill")
     return Candidate(
         notes=(),

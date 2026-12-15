@@ -1,0 +1,59 @@
+# Indian-music features (stage 6). Thresholds live here so they can be tuned per singer without
+# code changes (spec: "expose them in config and tune on 2 songs only"). Read by tartal.indian.config.
+
+# Sa (tonic) estimation: fold voiced f0 to one octave in 10-cent bins (weighted by confidence),
+# smooth, take the top `candidates` peaks and score each:
+#   hist(Sa) + pa * hist(Sa + 700 c) + drone * chroma(Sa) + bass * bass_share(Sa)
+tonic:
+  bin_cents: 10
+  smooth_cents: 20      # gaussian sigma of the circular smoothing
+  candidates: 5
+  min_peak_sep_cents: 50
+  weights: {pa: 0.7, drone: 0.5, bass: 0.3}
+  hz_range: [110.0, 220.0]  # Sa is reported in this octave (cents error is octave-free)
+
+# Raga filter: pitch classes with at least this share of voiced melody duration are allowed.
+raga:
+  min_share: 0.02
+
+# Drone mode: 4-bar sliding window; drone if the mean chord confidence (duration-weighted, N spans
+# count) is below conf_thresh or at least n_share of the window has no chord (label N / no span).
+drone:
+  conf_thresh: 0.45
+  window_bars: 4
+  n_share: 0.5
+  auto_ratio: 0.3       # indian_mode auto: on when drone regions cover more than this share ...
+  tone_level: 0.5       # ... and one pitch class (the drone's Sa or Pa) is at >= tone_level of
+  tone_share: 0.8       #     the frame's max chroma in >= tone_share of the frames in those regions
+                        #     (no chords alone is not a drone: the solo-guitar golden clip has none)
+
+# Gamak segmentation of the vocal f0 (10 ms hop), cents relative to the Sa grid.
+gamak:
+  voicing_threshold: 0.03   # RMVPE salience (same as listen/melody.py)
+  median_ms: 50
+  steady_slope: 300.0       # cents/s
+  steady_min_ms: 80
+  steady_max_std: 35.0      # cents
+  glide_min_cents: 80.0
+  glide_ms: [50, 400]
+  glide_max_wiggle: 1.5     # total variation / net change of a glide
+  vib_hz: [3.0, 9.0]
+  vib_cents: [30.0, 70.0]   # oscillation amplitude (half peak-to-peak); spec 30-200, tuned on S01:
+                            # wider swings there were fast two-note runs (murki), not vibrato
+  vib_min_crossings: 2
+  bend_off_cents: 35.0      # vibrato centre this far off a semitone -> bend
+  grace_max_ms: 60
+  min_note_ms: 60           # shorter fragments that are not ornaments are absorbed
+
+# Sa-aligned capo: the capo whose open E/A/D string sounds Sa gets this share off its total cost
+# in the capo search (a prior, not a rule).
+sa_capo:
+  bonus: 0.1
+
+# Tala: beats per cycle and the vibhag (bar) lengths. Bars follow the vibhag when all vibhags are
+# equal; rupak (3+2+2) is written as one 7/4 bar per cycle (uneven bars cut, stage-6 cut order).
+talas:
+  dadra:    {beats: 6,  vibhag: [3, 3]}
+  rupak:    {beats: 7,  vibhag: [3, 2, 2]}
+  keherwa:  {beats: 8,  vibhag: [4, 4]}
+  teentaal: {beats: 16, vibhag: [4, 4, 4, 4]}

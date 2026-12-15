@@ -66,7 +66,7 @@ def test_arrange_capo_auto_and_texture(tmp_path):
     assert r.exit_code == 0, r.stdout
     assert "capo search" in r.stdout
     data = json.loads(tab.read_text(encoding="utf-8"))
-    assert data["schema_version"] == "1.1" and data["summary"]["capo_auto"] is True
+    assert data["schema_version"] == "1.2" and data["summary"]["capo_auto"] is True
     assert sorted(data["summary"]["capo_costs"], key=int) == [str(c) for c in range(8)]
     bad = runner.invoke(app, ["arrange", str(GOLDEN_LS), "--texture", "strumming"])
     assert bad.exit_code == 2

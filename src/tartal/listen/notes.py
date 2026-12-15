@@ -3,18 +3,23 @@
 Segmentation: median-filter the pitch (in cents) inside each voiced run; start a new note when
 the pitch moves more than ``jump_cents`` from the current note's median or voicing drops;
 drop notes shorter than ``min_dur_s``; note pitch = median of the steady middle part,
-``cents`` = residual from the nearest MIDI note. Day 6 adds slides/vibrato from the raw f0.
+``cents`` = residual from the nearest MIDI note. Indian mode segments with ``indian.gamak``
+instead, which sets ``RawNote.ornament``; ``quantise_notes`` turns it into the lead sheet's
+ornament (a slide's ``glide`` times become its ``dur_slots``).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
+from pydantic import TypeAdapter
 from scipy.ndimage import median_filter
 
 from tartal.schema import MelodyNote
+from tartal.schema.leadsheet import Ornament
 
 from .grid import time_to_slot
 
@@ -28,6 +33,21 @@ class RawNote:
     midi: int
     cents: float
     conf: float
+    ornament: dict[str, Any] | None = None  # set by indian.gamak (see quantise_notes)
+
+
+_ORNAMENT: TypeAdapter[Any] = TypeAdapter(Ornament)
+
+
+def _ornament(n: RawNote, beat_times: npt.ArrayLike, subdiv: int) -> Any:
+    if n.ornament is None:
+        return None
+    o = dict(n.ornament)
+    if o["type"] == "slide":
+        t0, t1 = o.pop("glide", (n.offset, n.offset))
+        a, b = time_to_slot(np.array([t0, t1]), beat_times, subdiv).tolist()
+        o["dur_slots"] = max(1, int(b) - int(a))
+    return _ORNAMENT.validate_python(o)
 
 
 def _runs(mask: npt.NDArray[np.bool_]) -> list[tuple[int, int]]:
@@ -121,6 +141,7 @@ def quantise_notes(
                 midi=n.midi,
                 cents=float(np.clip(n.cents, -50.0, 50.0)),
                 conf=n.conf,
+                ornament=_ornament(n, beat_times, subdiv),
             )
         )
     return out

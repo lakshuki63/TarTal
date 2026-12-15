@@ -22,6 +22,14 @@ checked with alphaTab's own ``AlphaTexImporter`` (``scripts/check_alphatex.mjs``
                                        also across a bar line and on open strings
     |                                  bar line (ends every bar)
 
+Techniques (stage 6, Indian ornaments; checked the same way, 0 diagnostics):
+
+    3.3{sl}.4 5.3.4                    slide_to: legato slide into the next note on that string,
+                                       on the note's last piece (also on a tie: -.3{sl}.4)
+    3.3{v}.4                           vibrato, on the note's first piece
+    3.3{b (0 2)}.4                     bend:<cents> in quarter tones (50 c each, 1..8), first piece
+    5.3.16 {gr} 3.3.4                  grace:<fret>: a grace beat (same string) before the note
+
 Since alphaTex 1.7 the old "." section separators are optional and are not written.
 Durations: Tab IR slots are 16ths (subdiv 4); a length is split greedily into the largest value
 that fits (whole, dotted half, half, dotted quarter, quarter, dotted eighth, eighth, 16th) and the
@@ -83,6 +91,24 @@ class _Piece:
     length: int  # slots
     notes: tuple[tuple[int, int], ...]  # (string, fret); empty = rest
     tied: bool  # continues the previous piece's notes
+    techs: tuple[str | None, ...] = ()  # technique per note (aligned with ``notes``)
+    last: bool = True  # the last piece of its event (slides go here)
+
+
+def _bend_quarters(tech: str) -> int:
+    return max(1, min(8, round(int(tech.split(":")[1]) / 50)))
+
+
+def _note_effect(tech: str | None, first: bool, last: bool) -> str:
+    if tech is None:
+        return ""
+    if tech == "slide_to" and last:
+        return "{sl}"
+    if tech == "vibrato" and first:
+        return "{v}"
+    if tech.startswith("bend:") and first:
+        return f"{{b (0 {_bend_quarters(tech)})}}"
+    return ""
 
 
 def _beat(
@@ -91,11 +117,17 @@ def _beat(
     value: int,
     dotted: bool,
     tempo: str | None = None,
+    techs: tuple[str | None, ...] = (),
+    last: bool = False,
 ) -> str:
     if not notes:
         body = "r"
     else:
-        parts = [f"{'-' if tied else f}.{s}" for s, f in notes]
+        techs = techs or (None,) * len(notes)
+        parts = [
+            f"{'-' if tied else f}.{s}{_note_effect(t, not tied, last)}"
+            for (s, f), t in zip(notes, techs, strict=True)
+        ]
         body = parts[0] if len(parts) == 1 else "(" + " ".join(parts) + ")"
     effects = (["d"] if dotted else []) + ([f"tempo {tempo}"] if tempo else [])
     return f"{body}.{value}" + (" {" + " ".join(effects) + "}" if effects else "")
@@ -107,21 +139,23 @@ def _pieces_by_bar(tab: TabIR, cuts: frozenset[int] = frozenset()) -> list[list[
     bar_len = tab.time_sig[0] * tab.subdiv * 4 // tab.time_sig[1]
     n_bars = max(1, len(tab.bars))
     events: list[TabEvent] = sorted((e for b in tab.bars for e in b.events), key=lambda e: e.slot)
-    timeline: list[tuple[int, int, tuple[tuple[int, int], ...]]] = []
+    timeline: list[tuple[int, int, tuple[tuple[int, int], ...], tuple[str | None, ...]]] = []
     for i, e in enumerate(events):
         end = e.slot + e.dur_slots
         if i + 1 < len(events):
             end = min(end, events[i + 1].slot)
         if end > e.slot:
-            timeline.append((e.slot, end, tuple(sorted((n.string, n.fret) for n in e.notes))))
+            ns = sorted(e.notes, key=lambda n: (n.string, n.fret))
+            notes = tuple((n.string, n.fret) for n in ns)
+            timeline.append((e.slot, end, notes, tuple(n.technique for n in ns)))
     if timeline:
         n_bars = max(n_bars, (timeline[-1][1] - 1) // bar_len + 1)
 
     bars: list[list[_Piece]] = [[] for _ in range(n_bars)]
     cursor = 0
-    for start, end, notes in [*timeline, (n_bars * bar_len, n_bars * bar_len, ())]:
+    for start, end, notes, techs in [*timeline, (n_bars * bar_len, n_bars * bar_len, (), ())]:
         _emit(bars, bar_len, cursor, start, (), False, cuts)  # rest before the event
-        _emit(bars, bar_len, start, end, notes, False, cuts)
+        _emit(bars, bar_len, start, end, notes, False, cuts, techs)
         cursor = max(cursor, end)
     return bars
 
@@ -134,12 +168,13 @@ def _emit(
     notes: tuple[tuple[int, int], ...],
     tied: bool,
     cuts: frozenset[int] = frozenset(),
+    techs: tuple[str | None, ...] = (),
 ) -> None:
     pos = start
     while pos < end:
         bar = pos // bar_len
         stop = min([end, (bar + 1) * bar_len, *(c for c in cuts if pos < c < end)])
-        bars[bar].append(_Piece(pos, stop - pos, notes, tied and bool(notes)))
+        bars[bar].append(_Piece(pos, stop - pos, notes, tied and bool(notes), techs, stop == end))
         tied = True
         pos = stop
 
@@ -159,6 +194,15 @@ def lead_in(start_s: float | None) -> tuple[int, float] | None:
         return None
     n = max(1, round(start_s / LEAD_IN_BEAT_S))
     return n, round(n * 60.0 / start_s, 2)
+
+
+def _graces(p: _Piece) -> list[str]:
+    """Grace beats (``grace:<fret>``) to play just before the piece, same string."""
+    return [
+        f"{t.split(':')[1]}.{s}.16 {{gr}}"
+        for (s, _), t in zip(p.notes, p.techs, strict=False)
+        if t is not None and t.startswith("grace:")
+    ]
 
 
 def render_alphatex(tab: TabIR, title: str = "", with_lead_in: bool = True) -> str:
@@ -197,8 +241,12 @@ def render_alphatex(tab: TabIR, title: str = "", with_lead_in: bool = True) -> s
         beats = []
         for p in pieces:
             change = changes.get(p.start) if p.start % bar_len else None  # mid-bar: beat effect
-            for j, (value, dotted) in enumerate(split_duration(p.length, tab.subdiv)):
+            if not p.tied:
+                beats += _graces(p)
+            durs = split_duration(p.length, tab.subdiv)
+            for j, (value, dotted) in enumerate(durs):
                 tempo = format_tempo(change) if change is not None and j == 0 else None
-                beats.append(_beat(p.notes, p.tied or j > 0, value, dotted, tempo))
+                last = p.last and j == len(durs) - 1
+                beats.append(_beat(p.notes, p.tied or j > 0, value, dotted, tempo, p.techs, last))
         lines.append(" ".join(meta + beats) + " |")
     return "\n".join(lines) + "\n"

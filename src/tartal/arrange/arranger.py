@@ -20,6 +20,12 @@ Levels and textures (stage 5): the level config sets limits, weights, ``min_note
 default texture; the texture (``textures.py``) adds accompaniment options and events. Capo
 ``auto`` runs ``capo.search_capo`` (capo 0-7, lowest total cost).
 
+Indian (stage 6, lead sheets from Indian-mode Listen, ``options.indian_mode`` != off): drone
+events and sam come from ``events``; accompaniment is limited to the raga's pitch set; a slide
+must stay on one string with both notes fretted (``SLIDE_BREAK`` otherwise), and it is written as
+``slide_to`` on the first note; vibrato / bend / grace become the melody note's technique where
+they can be played (bend and vibrato on a fretted note, grace on the same string in range).
+
 Pure and deterministic: no I/O, no randomness (``options.seed`` is unused).
 """
 
@@ -52,12 +58,21 @@ from tartal.schema import (
 from tartal.schema.profile import TEXTURE_ALIASES
 
 from .candidates import Candidate, candidates
-from .events import Event, bar_slots, bar_tempos, beat_tempos, build_events, section_at
+from .events import (
+    Event,
+    bar_slots,
+    bar_tempos,
+    beat_tempos,
+    build_events,
+    is_indian,
+    section_at,
+)
 from .textures import expand_events
 from .viterbi import IntArray, viterbi
 
 FloatArray = npt.NDArray[np.float64]
 LEGATO_BONUS = 0.05
+SLIDE_BREAK = 20.0  # a slide whose two notes are not fretted on one string
 HAND_FRAME_FRETS = 4  # one finger per fret
 _NONE = -1  # "no position" in the position arrays
 
@@ -164,7 +179,7 @@ def _voicing_table(
     ev: Event, profile: HandProfile, cfg: LevelConfig, capo: int, memo: dict
 ) -> dict[int, Sequence[Voicing]]:
     """Voicings of the event's chord for each melody pitch it may take (exact or +-12)."""
-    if ev.melody_midi is None or ev.root_pc is None or ev.root_pc not in ev.chord_pcs:
+    if ev.drone or ev.melody_midi is None or ev.root_pc is None or ev.root_pc not in ev.chord_pcs:
         return {}
     if not cfg.bass_allowed(ev.beat_pos):
         return {}
@@ -192,7 +207,8 @@ def arrange_with_capo(
     texture = resolve_texture(options, cfg)
     spec = texture_spec(texture)
 
-    events = build_events(ls, cfg.min_note_s)
+    indian = options.indian_mode != "off" and is_indian(ls)
+    events = build_events(ls, cfg.min_note_s, cfg.ornaments, indian)
     if options.sections is not None:
         keep = set(options.sections)
         events = [e for e in events if e.section in keep]
@@ -205,7 +221,10 @@ def arrange_with_capo(
         warnings.append(
             f"melody played an octave {'lower' if shift < 0 else 'higher'} to fit the level"
         )
-    events = expand_events(events, ls, spec, cfg)
+    events = expand_events(events, ls, spec, cfg, indian)
+    allowed = None
+    if indian and ls.key is not None and ls.key.allowed_pcs:
+        allowed = frozenset(ls.key.allowed_pcs)
 
     cache: dict[tuple[object, ...], list[Candidate]] = {}
     vmemo: dict[tuple[object, ...], list[Voicing]] = {}
@@ -221,10 +240,12 @@ def arrange_with_capo(
             ev.kind,
             ev.top_midi,
             ev.alt_fifth,
+            ev.drone,
+            ev.sam,
         )
         if key not in cache:
             table = _voicing_table(ev, profile, cfg, capo, vmemo) if spec.voicing_notes else None
-            cache[key] = candidates(ev, profile, cfg, capo, texture, table)
+            cache[key] = candidates(ev, profile, cfg, capo, texture, table, allowed)
         cands.append(cache[key])
 
     path, total = _solve(events, cands, profile, cfg)
@@ -242,6 +263,11 @@ def _solve(
         return [], 0.0
     lohi = [_low_high(c) for c in cands]
     mstr = [_melody_string_array(c) for c in cands]
+    mfret = [np.array([c.melody[1] if c.melody else -1 for c in cs]) for cs in cands]
+    slide_into = [
+        t > 0 and _slides(events[t - 1]) and events[t].melody_midi is not None
+        for t in range(len(events))
+    ]
     times = [e.t_s for e in events]
     # carried (frame base, time of the last fretted event) along each candidate's best path
     base: list[IntArray] = [lohi[0][0]]
@@ -257,9 +283,17 @@ def _solve(
         cost, nb = frame_move(base[t - 1], last_t[t - 1], *lohi[t], times[t], profile)
         new_bases.append(nb)
         same = (mstr[t - 1][:, None] == mstr[t][None, :]) & (mstr[t][None, :] > 0)
-        return np.asarray(cfg.w.move * cost - LEGATO_BONUS * same, dtype=np.float64)
+        out = cfg.w.move * cost - LEGATO_BONUS * same
+        if slide_into[t]:
+            fretted = (mfret[t - 1][:, None] > 0) & (mfret[t][None, :] > 0)
+            out = out + SLIDE_BREAK * ~(same & fretted)
+        return np.asarray(out, dtype=np.float64)
 
     return viterbi([np.array([c.local for c in cs]) for cs in cands], trans)
+
+
+def _slides(ev: Event) -> bool:
+    return ev.ornament is not None and ev.ornament[0] == "slide"
 
 
 def _shape_id(c: Candidate) -> str:
@@ -276,10 +310,30 @@ def _shape_id(c: Candidate) -> str:
     return "+".join(parts)
 
 
-def _role(note: tuple[int, int], c: Candidate) -> str:
+def _role(note: tuple[int, int], c: Candidate, drone: bool = False) -> str:
     if note == c.melody:
         return "melody"
-    return "bass" if note == c.bass else "harmony"
+    if note == c.bass:
+        return "drone" if drone else "bass"
+    return "harmony"
+
+
+def _technique(ev: Event, c: Candidate, nxt: Candidate | None, cfg: LevelConfig) -> str | None:
+    """The melody note's technique from the event's ornament, if it can be played here."""
+    if ev.ornament is None or c.melody is None:
+        return None
+    kind, value = ev.ornament
+    s, f = c.melody
+    if kind == "slide":
+        target = nxt.melody if nxt is not None else None
+        ok = target is not None and target[0] == s and target[1] > 0
+        return "slide_to" if ok and f > 0 else None
+    if kind == "vibrato":
+        return "vibrato" if f > 0 else None
+    if kind == "bend":
+        return f"bend:{value}" if f > 0 and value > 0 else None
+    g = f + value  # grace: same string
+    return f"grace:{g}" if 0 <= g <= cfg.max_fret and g != f else None
 
 
 def _build_tab(
@@ -316,7 +370,13 @@ def _build_tab(
     fast = 0
     played_melody = shifted = dropped = 0
     chord_cov: list[float] = []
-    for ev, c in zip(events, chosen, strict=True):
+    next_melody: list[Candidate | None] = [None] * len(events)
+    upcoming: Candidate | None = None
+    for i in range(len(events) - 1, -1, -1):
+        next_melody[i] = upcoming
+        if events[i].melody_midi is not None:
+            upcoming = chosen[i]
+    for i, (ev, c) in enumerate(zip(events, chosen, strict=True)):
         if ev.melody_midi is not None:
             if c.melody is None:
                 dropped += 1
@@ -337,12 +397,14 @@ def _build_tab(
         if ev.chord_pcs:
             pcs = {tuning[s - 1] + capo + f for s, f in c.notes}
             chord_cov.append(len(set(ev.chord_pcs) & {p % 12 for p in pcs}) / len(ev.chord_pcs))
+        tech = _technique(ev, c, next_melody[i], cfg)
         notes = [
             TabNote(
                 string=s,
                 fret=f,
                 midi=tuning[s - 1] + capo + f,
-                role=_role((s, f), c),
+                role=_role((s, f), c, ev.drone),
+                technique=tech if (s, f) == c.melody else None,
             )
             for s, f in c.notes
         ]

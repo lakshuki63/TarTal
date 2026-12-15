@@ -2,7 +2,10 @@
 
 Every step is cached by audio sha256 + step version (``cache.py``); GPU memory is freed
 between models (``gpu.py``); ``on_progress(stage, fraction)`` feeds the future backend.
-Western-generic: Indian enrichments (Sa, drone, ornaments, tala) arrive on day 6.
+Indian mode (stage 6, ``indian_mode``: auto | on | off): Sa from the f0 histogram (+ drone/bass
+evidence), raga pitch set, drone regions, gamak segmentation of the vocal f0 (slide / vibrato /
+bend / grace) and, when the user names it, tala bars from sam. ``auto`` turns it on when drone
+regions cover > 30 % of the song and a held tone sounds through them (``configs/indian.yaml``).
 """
 
 from __future__ import annotations
@@ -14,14 +17,15 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import cache as memo
 from pathlib import Path
-from typing import Any, ClassVar, Protocol
+from typing import Any, ClassVar, Literal, Protocol
 
 import numpy as np
 import soxr
 
 from tartal import __version__
 from tartal.schema import AudioInfo as AudioInfoModel
-from tartal.schema import Grid, LeadSheet, Melody, Meter, Provenance
+from tartal.schema import Grid, Key, LeadSheet, Melody, Meter, Provenance
+from tartal.schema import Tonic as TonicModel
 
 from . import bass, beats, chords, instrumental, melody, notes, sections, separate, tonic
 from .audio import MAX_BYTES, AudioTooLarge, Mode, load_audio, sha256_file
@@ -31,7 +35,8 @@ from .grid import n_slots, slot_to_time
 
 log = logging.getLogger(__name__)
 
-PIPELINE_VERSION = "listen-5"
+PIPELINE_VERSION = "listen-6"
+IndianMode = Literal["auto", "on", "off"]
 SUBDIV = 4
 FALLBACK_VOICED_RATIO = 0.2
 STEPS = ("audio", "separate", "beats", "melody", "chroma", "chords", "bass", "fallback_notes")
@@ -93,12 +98,22 @@ def _resample(y: np.ndarray, sr: int, target: int) -> np.ndarray:
     return np.asarray(y if sr == target else soxr.resample(y, sr, target), dtype=np.float32)
 
 
-def model_versions(backend: Backend, beats_per_bar: int | None = None) -> dict[str, str]:
-    """Cache key of the lead sheet: model and step versions plus the user's meter override."""
+def model_versions(
+    backend: Backend,
+    beats_per_bar: int | None = None,
+    indian_mode: IndianMode = "auto",
+    tala: str | None = None,
+    sam_beat: int = 0,
+) -> dict[str, str]:
+    """Cache key of the lead sheet: model and step versions plus the user's meter/tala choices."""
+    from tartal import indian
+
     return backend.versions | {
         "notes": notes.VERSION,
         "instrumental": instrumental.VERSION,
         "meter": str(beats_per_bar or "auto"),
+        "indian": f"{indian.VERSION}:{indian_mode}",
+        "tala": f"{tala}@{sam_beat}" if tala else "none",
         "tonic": tonic.VERSION,
         "sections": sections.VERSION,
         "listen": PIPELINE_VERSION,
@@ -116,14 +131,30 @@ def listen(
     cache_root: Path | None = None,
     backend: Backend | None = None,
     beats_per_bar: int | None = None,
+    indian_mode: IndianMode = "auto",
+    tala: str | None = None,
+    sam_beat: int = 0,
 ) -> ListenResult:
     """Audio file -> lead sheet, written to ``{cache}/{sha}/leadsheet@1.0.json``.
 
     ``force``: step names from ``STEPS`` to recompute, or ``"all"``.
     ``beats_per_bar``: the user's meter (2-12) when the detected one is wrong.
+    ``indian_mode``: Indian enrichments auto | on | off. ``tala`` + ``sam_beat``: bars follow the
+    tala's vibhag from that beat (an index into the beats as detected without a tala).
     """
     if beats_per_bar is not None and not 2 <= beats_per_bar <= 12:
         raise ValueError(f"beats_per_bar must be 2-12, got {beats_per_bar}")
+    if indian_mode not in ("auto", "on", "off"):
+        raise ValueError(f"indian_mode must be auto, on or off, got {indian_mode!r}")
+    if tala is not None:
+        from tartal.indian.tala import TALAS
+
+        if tala not in TALAS:
+            raise ValueError(f"unknown tala {tala!r}; known: {sorted(TALAS)}")
+        if beats_per_bar is not None:
+            raise ValueError("give a tala or beats_per_bar, not both")
+    if sam_beat < 0:
+        raise ValueError(f"sam_beat must be >= 0, got {sam_beat}")
     path = Path(path)
     be: Backend = backend if backend is not None else ModelBackend()
     progress = on_progress or (lambda stage, fraction: None)
@@ -140,7 +171,7 @@ def listen(
     sha = sha256_file(path)
     cache = Cache(sha, cache_root)
     ls_path = cache.dir / f"leadsheet@{LeadSheet.model_fields['schema_version'].default}.json"
-    versions = model_versions(be, beats_per_bar)
+    versions = model_versions(be, beats_per_bar, indian_mode, tala, sam_beat)
 
     if not forced and ls_path.exists():
         ls = LeadSheet.model_validate_json(ls_path.read_text(encoding="utf-8"))
@@ -245,6 +276,9 @@ def listen(
         fallback_events,
         versions,
         beats_per_bar,
+        indian_mode,
+        tala,
+        sam_beat,
     )
     with atomic_path(ls_path) as tmp:
         tmp.write_text(ls.model_dump_json(indent=1), encoding="utf-8")
@@ -264,7 +298,16 @@ def _assemble(
     fallback_events: Callable[[], np.ndarray],
     versions: dict[str, str],
     beats_per_bar: int | None = None,
+    indian_mode: IndianMode = "off",
+    tala: str | None = None,
+    sam_beat: int = 0,
 ) -> LeadSheet:
+    from tartal.indian import drone as drone_mod
+    from tartal.indian import gamak, raga
+    from tartal.indian import tala as tala_mod
+    from tartal.indian import tonic as sa_mod
+    from tartal.indian.config import indian_config
+
     warnings = list(meta["warnings"])
     duration = float(meta["trimmed_to_s"] or meta["duration_s"])
     source = str(track["source"])
@@ -289,6 +332,13 @@ def _assemble(
     if len(beat_list) < 2:
         warnings.append("fewer than 2 beats found: using a 120 bpm grid from 0 s")
         beat_list, bpb = beats.build_beats(np.arange(0.0, duration + 0.5, 0.5), np.array([0.0]))
+    if tala is not None:
+        if sam_beat >= len(beat_list):
+            raise ValueError(f"sam_beat {sam_beat} is past the last of {len(beat_list)} beats")
+        beat_list = tala_mod.regroup(beat_list, tala, sam_beat)
+        bpb = tala_mod.bar_beats(tala)
+        if sam_beat:
+            warnings.append(f"tala {tala}: {sam_beat} beat(s) before sam dropped")
     beat_t = np.array([b.t for b in beat_list])
     total_slots = n_slots(duration, beat_t, SUBDIV)
     slots_per_bar = bpb * SUBDIV
@@ -308,8 +358,45 @@ def _assemble(
         floor = instrumental.register_floor(poly_notes())
         if floor is not None:
             warnings.append(f"two registers: notes under MIDI {floor} kept out of the melody")
+    # Indian mode: drone regions decide `auto`; a held tone must sound through them
+    icfg = indian_config()
+    regions = drone_mod.drone_regions(chord_spans, total_slots, slots_per_bar)
+    ratio = drone_mod.drone_ratio(regions, total_slots)
+    chroma_t = np.asarray(chroma["t"], dtype=np.float64)
+    chroma_f = np.asarray(chroma["chroma"], dtype=np.float64).reshape(-1, 12)
+    in_region = np.zeros(len(chroma_t), dtype=bool)
+    for r in regions:
+        a = slot_to_time(r.start_slot, beat_t, SUBDIV)
+        b = slot_to_time(r.end_slot, beat_t, SUBDIV)
+        in_region |= (chroma_t >= a) & (chroma_t < b)
+    tone = drone_mod.has_drone_tone(chroma_f[in_region]) if in_region.any() else False
+    indian_on = indian_mode == "on" or (
+        indian_mode == "auto" and ratio > icfg.drone.auto_ratio and tone
+    )
+    sa_est: TonicModel | None = None
+    if indian_on:
+        drone_frames = chroma_f[in_region] if in_region.any() else chroma_f
+        drone_chroma = drone_frames.mean(axis=0) if len(drone_frames) else None
+        bn = np.asarray(bass_events["notes"], dtype=np.float64).reshape(-1, 4)
+        bass_rows = np.column_stack([bn[:, 2], bn[:, 1] - bn[:, 0]]) if len(bn) else None
+        if instrumental_song:
+            pn = poly_notes()
+            pn = pn[pn[:, 2] >= floor] if floor is not None else pn
+            sa_est = sa_mod.sa_from_cents(
+                100.0 * pn[:, 2], pn[:, 1] - pn[:, 0], drone_chroma, bass_rows
+            )
+        else:
+            sa_est = sa_mod.estimate_sa(melody.f0_hz(track), track["conf"], drone_chroma, bass_rows)
+
     f0 = melody.f0_hz(track)
-    rmvpe_notes = notes.segment_notes(f0, track["conf"], melody.HOP_S)
+    if indian_on and sa_est is not None and not instrumental_song:
+        raw_hz = melody.f0_hz(track, threshold=-1.0)
+        t_f0 = np.arange(len(raw_hz)) * melody.HOP_S
+        rmvpe_notes = gamak.segment_f0(
+            t_f0, sa_mod.hz_to_cents(raw_hz), track["conf"], sa_mod.sa_offset_cents(sa_est)
+        )
+    else:
+        rmvpe_notes = notes.segment_notes(f0, track["conf"], melody.HOP_S)
     by_section: dict[str, str] = {}
     raw = []
     fallback = []
@@ -341,6 +428,23 @@ def _assemble(
 
     chroma_mean = np.asarray(chroma["chroma"]).mean(axis=0) if len(chroma["chroma"]) else None
     tonic_est, key = tonic.estimate_key(chroma_mean if chroma_mean is not None else np.zeros(12))
+    drone_out = []
+    if indian_on:
+        how = "on" if indian_mode == "on" else f"auto: drone {ratio:.0%} of the song"
+        if sa_est is None:
+            warnings.append(f"indian mode ({how}): no voiced melody, Sa unknown")
+        else:
+            tonic_est = sa_est
+            kept = [n for n in raw if n.onset >= beat_t[0] - 0.5 * (beat_t[1] - beat_t[0]) / SUBDIV]
+            key = Key(
+                mode="raga",
+                allowed_pcs=raga.allowed_pcs(kept, sa_est.pc, icfg.raga.min_share),
+                confidence=sa_est.confidence,
+            )
+            warnings.append(
+                f"indian mode ({how}): Sa = {_PC_NAMES[sa_est.pc]} ({sa_est.hz:.1f} Hz)"
+            )
+        drone_out = regions
     return LeadSheet(
         audio=AudioInfoModel(
             sha256=sha,
@@ -349,7 +453,7 @@ def _assemble(
             trimmed_to_s=meta["trimmed_to_s"],
         ),
         provenance=Provenance(created_at=datetime.now(UTC), models=versions),
-        meter=Meter(beats_per_bar=bpb),
+        meter=Meter(beats_per_bar=bpb, tala=tala, sam_beat=sam_beat if tala else 0),
         tempo_bpm=round(beats.tempo_bpm(beat_t), 2),
         beats=beat_list,
         grid=Grid(subdiv=SUBDIV, n_slots=total_slots),
@@ -361,5 +465,9 @@ def _assemble(
         chords=chord_spans,
         bass=bass.bass_line(bass_events["notes"], beat_t, SUBDIV),
         sections=secs,
+        drone=drone_out,
         warnings=warnings,
     )
+
+
+_PC_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
