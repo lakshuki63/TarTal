@@ -21,7 +21,11 @@ MOVE_DISTANCE_COST_PER_MM = 0.01
 
 
 def c_phys(notes: Sequence[Note], capo: int, profile: HandProfile, level_cfg: LevelConfig) -> float:
-    """Effort of holding the shape: stretch², fingers, barre, neck position, minus open strings."""
+    """Effort of holding the shape: stretch², fingers, barre, neck position, minus open strings.
+
+    The neck position counts from the capo (the player's first position), as in
+    ``eval.difficulty``: a capo alone does not make the same shapes harder.
+    """
     w = level_cfg.w
     fing = finger(notes, capo)
     stretch = event_span_mm(notes, capo, profile.scale_length_mm) / profile.max_span_mm
@@ -30,7 +34,7 @@ def c_phys(notes: Sequence[Note], capo: int, profile: HandProfile, level_cfg: Le
         w.stretch * stretch**2
         + w.fingers * fing.fingers / 4
         + w.barre * (fing.barre is not None)
-        + w.pos * (fing.position or 0) / 12
+        + w.pos * (fing.position - capo if fing.position else 0) / 12
         - w.open * open_used
     )
 

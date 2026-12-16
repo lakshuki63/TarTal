@@ -1,4 +1,4 @@
-"""Clean-up for melodies taken from polyphonic notes (instrumental songs). Pure numpy.
+"""Melody clean-up: notes from polyphonic transcription, and octave slips. Pure numpy.
 
 Basic Pitch's skyline (``bass.top_line``) has two failure modes on instruments:
 
@@ -7,6 +7,9 @@ Basic Pitch's skyline (``bass.top_line``) has two failure modes on instruments:
   two hands in the note histogram; notes below it are never melody.
 - **Octave slips.** A note an octave off its line (G6 in an E5-G5 phrase). ``repair_octaves``
   folds it back next to its neighbours instead of dropping it, so rhythm and note count survive.
+
+Sung melodies (RMVPE) only get ``repair_vocal_octaves``: the same fold, but only for notes the
+pitch tracker itself was unsure of. A singer does leap an octave; a confident leap is kept.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ import numpy.typing as npt
 
 from .notes import RawNote
 
-VERSION = "instrumental-1"
+VERSION = "instrumental-2"
 MIN_BAND = 2  # semitones: narrowest empty band that separates two hands
 BAND_NOISE = 0.02  # share of note time allowed inside the band (ghost notes)
 MIN_SHARE = 0.15  # each hand holds at least this share of note time
@@ -26,6 +29,7 @@ MIN_SEPARATION = 12  # semitones between the two hands' median pitches
 NEAR_BEST = 0.99  # bands scoring within 1 % of the best: take the lowest
 SLIP_LEAP = 7  # a slip leaps more than a fifth from both neighbours, the same way
 SLIP_LAND = 4  # ... and lands within a major third of a neighbour once folded
+VOCAL_SLIP_CONF = 0.30  # sung notes at or above this confidence are never folded
 
 
 def register_floor(events: npt.ArrayLike) -> int | None:
@@ -90,10 +94,31 @@ def repair_octaves(notes: list[RawNote]) -> list[RawNote]:
     return [n if m == n.midi else replace(n, midi=m) for n, m in zip(notes, folded, strict=True)]
 
 
-def fold_octaves(midi: list[int]) -> list[int]:
-    """``repair_octaves`` on bare pitches (left to right, folded notes count as folded)."""
+def repair_vocal_octaves(notes: list[RawNote]) -> list[RawNote]:
+    """``repair_octaves`` for a sung melody: only notes with confidence < ``VOCAL_SLIP_CONF``.
+
+    Notes tied to an ornament (their own, or the target of a slide) are left alone, so a slide
+    still ends on the pitch it names.
+    """
+    can = [
+        n.conf < VOCAL_SLIP_CONF
+        and n.ornament is None
+        and not (k and (notes[k - 1].ornament or {}).get("type") == "slide")
+        for k, n in enumerate(notes)
+    ]
+    folded = fold_octaves([n.midi for n in notes], can)
+    return [n if m == n.midi else replace(n, midi=m) for n, m in zip(notes, folded, strict=True)]
+
+
+def fold_octaves(midi: list[int], can_fold: list[bool] | None = None) -> list[int]:
+    """``repair_octaves`` on bare pitches (left to right, folded notes count as folded).
+
+    ``can_fold``: per note, whether it may be folded at all (default: every note).
+    """
     out = list(midi)
     for k in range(1, len(out) - 1):
+        if can_fold is not None and not can_fold[k]:
+            continue
         m, nbrs = out[k], (out[k - 1], out[k + 1])
         d = [m - x for x in nbrs]
         if all(x > SLIP_LEAP for x in d):

@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from tartal.arrange.arranger import arrange, choose_melody_octave, frame_move
+from tartal.arrange.arranger import arrange, frame_move
 from tartal.hand.costs import c_move
 from tartal.hand.levels import level_config
 from tartal.hand.rules import check
@@ -127,18 +127,6 @@ def test_frame_move_open_and_first_events() -> None:
     assert cost[0].tolist() == [0.0, 0.0] and cost[1, 0] == 0.0 and cost[1, 1] == 0.0
     cost, nb = frame_move([4], [0.0], [9], [9], 0.5, PROFILE)
     assert nb[0, 0] == 6 and cost[0, 0] > 0
-
-
-def test_choose_melody_octave(make_ls) -> None:
-    from tartal.arrange.events import build_events
-
-    tuning = PROFILE.tuning
-    high = build_events(make_ls(melody=[(0, 4, 72), (4, 4, 76), (8, 4, 79)]))
-    assert choose_melody_octave(high, tuning, 0, 5) == -12  # level 1: up to A4 (69)
-    assert choose_melody_octave(high, tuning, 0, 15) == 0
-    low = build_events(make_ls(melody=[(0, 4, 30), (4, 4, 35)]))
-    assert choose_melody_octave(low, tuning, 0, 5) == 12
-    assert choose_melody_octave([], tuning, 0, 5) == 0
 
 
 def test_whole_melody_moves_one_octave_at_level_1(song) -> None:

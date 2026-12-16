@@ -147,7 +147,11 @@ def test_alternating_bass_adds_beat_events_with_root_and_fifth(song) -> None:
 
 
 def test_alternating_bass_in_the_tab(song) -> None:
-    tab = arrange(song, PROFILE, 4, ArrangeOptions(capo=0))
+    # the tune in first position, so the hand can reach a bass note on most beats
+    low = song.model_copy(deep=True)
+    for n in low.melody.notes:
+        n.midi -= 12
+    tab = arrange(low, PROFILE, 4, ArrangeOptions(capo=0))
     bass_slots = {e.slot for e in events_of(tab) for n in e.notes if n.role == "bass"}
     assert len(bass_slots & set(range(0, 64, 4))) >= 12  # most beats carry a bass note
 

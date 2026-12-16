@@ -101,8 +101,10 @@ def test_c_phys_barre_and_open_terms():
 def test_c_phys_position_term():
     lv = LEVELS[5]
     low = c_phys([(1, 2)], 0, P, lv)
-    high = c_phys([(1, 2)], 7, P, lv)
+    high = c_phys([(1, 9)], 0, P, lv)
     assert high - low == pytest.approx(lv.w.pos * 7 / 12)
+    # counted from the capo: the same shape costs the same behind any capo
+    assert c_phys([(1, 2)], 7, P, lv) == pytest.approx(low)
 
 
 # --- musical cost ------------------------------------------------------------

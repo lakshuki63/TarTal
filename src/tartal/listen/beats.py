@@ -92,6 +92,30 @@ ONSET_MERGE_S = 0.03
 PREFERRED_BEAT_S = 0.5  # 120 bpm: pick the beat unit closest to this
 
 
+MISSING_RATIO = 1.8  # a beat gap this many times the median holds missing beats
+
+
+def fill_missing_beats(beat_t: npt.ArrayLike) -> tuple[npt.NDArray[np.float64], int]:
+    """Split gaps of at least ``MISSING_RATIO`` median beats into even beats; also how many added.
+
+    Two failures on sung recordings: no beats at all in a rubato stretch (one "beat" of 11 s), and
+    a stretch tracked at half speed (every gap twice the median). Detected beats never move and
+    downbeats stay downbeats (``build_beats`` adds the bar lines in between), so a song without
+    such gaps is unchanged.
+    """
+    b = np.sort(np.asarray(beat_t, dtype=np.float64))
+    gaps = np.diff(b)
+    if len(gaps) < 4:
+        return b, 0
+    med = float(np.median(gaps))
+    out = [b[:1]]
+    for a, z in itertools.pairwise(b):
+        k = round((z - a) / med) if med > 0 and z - a >= MISSING_RATIO * med else 1
+        out.append(np.linspace(a, z, k + 1)[1:])
+    filled = np.concatenate(out)
+    return filled, len(filled) - len(b)
+
+
 def irregular(beat_t: npt.ArrayLike) -> bool:
     """True when many beat gaps stray from their local median (rubato solo instruments)."""
     b = np.sort(np.asarray(beat_t, dtype=np.float64))

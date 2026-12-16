@@ -12,9 +12,9 @@ that time depend on the path: each candidate carries them from its best predeces
 from Viterbi), an approximation of the exact (candidate, frame, time) state; the Viterbi core is
 exact and brute-force tested.
 
-Melody octave: before choosing positions the whole melody is moved by the octave (0, -12, +12)
-that leaves the fewest notes out of the level's range (0 preferred on ties), so the tune does not
-jump octaves note by note; single notes still fall back to +-12 when needed.
+Melody octave: before choosing positions each phrase gets one octave (``register.py``), so the tune
+does not jump octaves note by note; single notes still fall back to +-12 when needed. Leaving the
+real register costs, and that cost is part of the total the capo search compares.
 
 Levels and textures (stage 5): the level config sets limits, weights, ``min_note_s`` and the
 default texture; the texture (``textures.py``) adds accompaniment options and events. Capo
@@ -66,7 +66,9 @@ from .events import (
     build_events,
     is_indian,
     section_at,
+    slots_to_times,
 )
+from .register import choose_registers, split_phrases
 from .textures import expand_events
 from .viterbi import IntArray, viterbi
 
@@ -79,7 +81,6 @@ _NONE = -1  # "no position" in the position arrays
 __all__ = [
     "arrange",
     "arrange_with_capo",
-    "choose_melody_octave",
     "frame_move",
     "resolve_texture",
 ]
@@ -137,23 +138,33 @@ def _low_high(cands: Sequence[Candidate]) -> tuple[IntArray, IntArray]:
     return np.array(lo, dtype=np.int64), np.array(hi, dtype=np.int64)
 
 
-def choose_melody_octave(
-    events: Sequence[Event],
-    tuning: Sequence[int],
-    capo: int,
-    max_fret: int,
-    strings: Sequence[int] = (1, 2, 3, 4, 5, 6),
-) -> int:
-    """Octave shift (0, -12, +12) that leaves the fewest melody notes without a position."""
-    opens = [tuning[s - 1] for s in strings]
-    lo_midi = min(opens) + capo
-    hi_midi = max(opens) + capo + max_fret
-    mel = [e.melody_midi for e in events if e.melody_midi is not None]
-
-    def missing(shift: int) -> int:
-        return sum(not lo_midi <= m + shift <= hi_midi for m in mel)
-
-    return min((0, -12, 12), key=lambda s: (missing(s), s != 0))
+def _set_registers(
+    events: list[Event], ls: LeadSheet, tuning: Sequence[int], capo: int, cfg: LevelConfig
+) -> tuple[list[Event], float, list[str]]:
+    """Move each melody phrase to its octave; also the register cost and warnings."""
+    idx = [k for k, e in enumerate(events) if e.melody_midi is not None]
+    mel = [events[k] for k in idx]
+    ends = slots_to_times(
+        [e.melody_end or e.slot + e.dur_slots for e in mel], [b.t for b in ls.beats], ls.grid.subdiv
+    )
+    phrases = split_phrases([e.t_s for e in mel], ends)
+    opens = [tuning[s - 1] + capo for s in cfg.melody_strings]
+    midi = [e.melody_midi for e in mel if e.melody_midi is not None]
+    shifts, cost = choose_registers(midi, phrases, min(opens), max(opens) + cfg.max_fret, cfg.w)
+    out = list(events)
+    for k, m, shift in zip(idx, midi, shifts, strict=True):
+        if shift:
+            out[k] = replace(events[k], melody_midi=m + shift)
+    per_phrase = dict(zip(phrases, shifts, strict=True))
+    warnings = []
+    if len(set(per_phrase.values())) == 1 and shifts[0]:
+        how = {-24: "two octaves lower", -12: "an octave lower", 12: "an octave higher"}
+        warnings.append(
+            f"melody played {how.get(shifts[0], 'two octaves higher')} to fit the level"
+        )
+    elif moved := sum(s != 0 for s in per_phrase.values()):
+        warnings.append(f"{moved} of {len(per_phrase)} melody phrases moved by whole octaves")
+    return out, cost, warnings
 
 
 def _melody_string_array(cands: Sequence[Candidate]) -> IntArray:
@@ -200,9 +211,13 @@ def arrange_with_capo(
     level: int,
     options: ArrangeOptions,
     capo: int,
+    cfg: LevelConfig | None = None,
 ) -> TabIR:
-    """Arrange with a fixed capo (frets in the tab are relative to it)."""
-    cfg = level_config(level)
+    """Arrange with a fixed capo (frets in the tab are relative to it).
+
+    ``cfg`` replaces the level's preset (e.g. the reports' unfolded melody page).
+    """
+    cfg = cfg or level_config(level)
     warnings: list[str] = []
     texture = resolve_texture(options, cfg)
     spec = texture_spec(texture)
@@ -212,15 +227,8 @@ def arrange_with_capo(
     if options.sections is not None:
         keep = set(options.sections)
         events = [e for e in events if e.section in keep]
-    shift = choose_melody_octave(events, profile.tuning, capo, cfg.max_fret, cfg.melody_strings)
-    if shift:
-        events = [
-            replace(e, melody_midi=e.melody_midi + shift) if e.melody_midi is not None else e
-            for e in events
-        ]
-        warnings.append(
-            f"melody played an octave {'lower' if shift < 0 else 'higher'} to fit the level"
-        )
+    events, register_cost, notes = _set_registers(events, ls, profile.tuning, capo, cfg)
+    warnings += notes
     events = expand_events(events, ls, spec, cfg, indian)
     allowed = None
     if indian and ls.key is not None and ls.key.allowed_pcs:
@@ -249,6 +257,7 @@ def arrange_with_capo(
         cands.append(cache[key])
 
     path, total = _solve(events, cands, profile, cfg)
+    total += register_cost
     chosen = [cands[t][k] for t, k in enumerate(path)]
     return _build_tab(ls, profile, level, capo, events, chosen, total, cfg, warnings)
 
