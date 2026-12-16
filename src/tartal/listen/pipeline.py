@@ -35,7 +35,7 @@ from .grid import n_slots, slot_to_time
 
 log = logging.getLogger(__name__)
 
-PIPELINE_VERSION = "listen-6"
+PIPELINE_VERSION = "listen-7"
 IndianMode = Literal["auto", "on", "off"]
 SUBDIV = 4
 FALLBACK_VOICED_RATIO = 0.2
@@ -328,6 +328,10 @@ def _assemble(
             warnings.append(
                 f"irregular beats: rebuilt {bpb_fixed} even beats per detected bar from the notes"
             )
+    if not instrumental_song:
+        beat_t, n_added = beats.fill_missing_beats(beat_t)
+        if n_added:
+            warnings.append(f"missing beats: {n_added} even beats added in gaps the tracker left")
     beat_list, bpb = beats.build_beats(beat_t, down_t, beats_per_bar)
     if len(beat_list) < 2:
         warnings.append("fewer than 2 beats found: using a 120 bpm grid from 0 s")
@@ -397,6 +401,12 @@ def _assemble(
         )
     else:
         rmvpe_notes = notes.segment_notes(f0, track["conf"], melody.HOP_S)
+    if not instrumental_song:
+        sung = rmvpe_notes
+        rmvpe_notes = instrumental.repair_vocal_octaves(sung)
+        n_folded = sum(a.midi != b.midi for a, b in zip(sung, rmvpe_notes, strict=True))
+        if n_folded:
+            warnings.append(f"{n_folded} unsure sung note(s) moved back an octave to their line")
     by_section: dict[str, str] = {}
     raw = []
     fallback = []

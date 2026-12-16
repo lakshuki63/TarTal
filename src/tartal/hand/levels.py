@@ -29,6 +29,10 @@ class Weights(_Cfg):
     bass: float
     lm: float
     melody_octave: float = Field(ge=0)  # arranger: melody moved by an octave
+    off_register: float = Field(
+        default=0.0, ge=0
+    )  # arranger: per note and octave off the real pitch
+    phrase_octave: float = Field(default=0.0, ge=0)  # arranger: octave change between phrases
     missing_bass: float = Field(ge=0)  # arranger: no bass note on a downbeat
     fill: float = Field(default=0.0, ge=0)  # arranger: a texture fill event left empty
 

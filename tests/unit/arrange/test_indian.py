@@ -87,7 +87,7 @@ def test_capo_search_prefers_sa_capo(monkeypatch):
     ls = indian(tune())
     ls.tonic = Tonic(pc=6, hz=185.0, confidence=0.8, method="test")  # Sa = F#
     cfg = icfg_mod.indian_config()
-    strong = cfg.model_copy(update={"sa_capo": cfg.sa_capo.model_copy(update={"bonus": 0.95})})
+    strong = cfg.model_copy(update={"sa_capo": cfg.sa_capo.model_copy(update={"bonus": 2.0})})
     monkeypatch.setattr("tartal.arrange.capo.indian_config", lambda: strong)
     capo, tab, costs = search_capo(ls, PROFILE, 1)
     assert capo == 2

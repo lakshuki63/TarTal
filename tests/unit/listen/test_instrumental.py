@@ -9,7 +9,12 @@ import pytest
 
 from tartal.listen import beats as B
 from tartal.listen.bass import top_line
-from tartal.listen.instrumental import fold_octaves, register_floor, repair_octaves
+from tartal.listen.instrumental import (
+    fold_octaves,
+    register_floor,
+    repair_octaves,
+    repair_vocal_octaves,
+)
 from tartal.listen.notes import RawNote
 
 BAR = 1.2  # s: 3/8 bar with 16ths of 0.2 s (Für Elise-like)
@@ -198,3 +203,54 @@ def test_build_beats_override_ignores_conflicting_downbeats():
     built, bpb = B.build_beats(beat_t, down, beats_per_bar=3)
     assert bpb == 3
     assert [b.pos for b in built[:7]] == [0, 1, 2, 0, 1, 2, 0]
+
+
+# --- sung melodies: only unsure octave slips ---
+
+
+def sung(midi, conf, ornament=None):
+    return [
+        RawNote(0.25 * k, 0.25 * k + 0.2, m, 0.0, c, (ornament or {}).get(k))
+        for k, (m, c) in enumerate(zip(midi, conf, strict=True))
+    ]
+
+
+def test_vocal_slip_folded_only_when_the_tracker_was_unsure():
+    midi = [72, 60, 72]
+    assert [n.midi for n in repair_vocal_octaves(sung(midi, [0.8, 0.1, 0.8]))] == [72, 72, 72]
+    assert [n.midi for n in repair_vocal_octaves(sung(midi, [0.8, 0.6, 0.8]))] == midi
+    # the golden clip's one candidate (confidence 0.34) stays
+    golden = sung([66, 51, 62], [0.8, 0.34, 0.8])
+    assert repair_vocal_octaves(golden) == golden
+
+
+def test_vocal_slip_keeps_slides_and_their_targets():
+    slide = {0: {"type": "slide", "to_midi": 60}}
+    notes = sung([72, 60, 72], [0.8, 0.1, 0.8], slide)
+    assert repair_vocal_octaves(notes) == notes
+
+
+# --- missing beats ---
+
+
+def test_fill_missing_beats_leaves_a_regular_grid_alone():
+    b = np.cumsum([0.0] + [0.5, 0.52, 0.48, 0.5, 0.61, 0.5] * 4)
+    filled, added = B.fill_missing_beats(b)
+    assert added == 0 and np.array_equal(filled, b)
+
+
+def test_fill_missing_beats_splits_a_hole_evenly_and_keeps_detected_beats():
+    b = np.concatenate([np.arange(0, 5.1, 0.5), np.arange(16.2, 22, 0.5)])  # 11.2 s hole
+    filled, added = B.fill_missing_beats(b)
+    assert added == 21 and set(b) <= set(filled)
+    assert np.diff(filled).max() < 0.55
+
+
+def test_half_speed_stretch_gets_its_beats_and_bar_lines_back():
+    fast = np.arange(0.0, 16.0, 0.5)
+    slow = np.arange(16.0, 24.1, 1.0)  # tracked at half speed: one downbeat per two real bars
+    down = np.concatenate([fast[::4], slow[::4]])
+    filled, _ = B.fill_missing_beats(np.concatenate([fast, slow]))
+    beats, bpb = B.build_beats(filled, down)
+    assert bpb == 4
+    assert [b.t for b in beats if b.downbeat] == pytest.approx(np.arange(0.0, 24.1, 2.0))

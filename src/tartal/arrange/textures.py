@@ -6,7 +6,7 @@ Texture definitions live in ``configs/levels.yaml`` (``textures:``), read as ``T
 
 - ``melody_open_bass`` (L1): open E/A/D bass on allowed beats (beat 1), only if it is a chord tone.
 - ``melody_bass_13`` (L2): bass (strings 4-6, any fret in range) on beats 1 and 3.
-- ``arpeggio`` (L3): bass on beats 1 and 3, 1-2 chord tones (strings 2-4) on free 8ths between
+- ``arpeggio`` (L3): bass on beats 1 and 3, one chord tone (strings 2-4) on free 8ths between
   melody notes, small voicings (<= 3 notes) under the melody.
 - ``fingerstyle_alt_bass`` (L4): alternating root-fifth bass on every beat, shape-library voicings
   under the melody (barres allowed by the level).
