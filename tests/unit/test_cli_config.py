@@ -19,9 +19,9 @@ def test_version():
 
 
 def test_stub_commands_exit_nonzero(tmp_path):
-    result = runner.invoke(app, ["eval", str(tmp_path)])
+    result = runner.invoke(app, ["bench", str(tmp_path / "x.yaml")])
     assert result.exit_code == 1
-    assert "stage 7a" in result.stdout
+    assert "stage 12" in result.stdout
 
 
 GOLDEN_LS = Path(__file__).parents[1] / "golden" / "golden.leadsheet.json"

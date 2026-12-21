@@ -195,9 +195,49 @@ def render(
 
 
 @app.command(name="eval")
-def eval_(directory: Path) -> None:
-    """Compute metrics for the tabs in a directory."""
-    _not_yet("stage 7a (eval metrics)")
+def eval_(
+    directory: Path,
+    out: Annotated[Path, typer.Option(help="metrics CSV (one row per tab)")] = Path("results.csv"),
+    system: Annotated[str, typer.Option(help="system name written in every row")] = "tartal",
+    levels: Annotated[str | None, typer.Option(help="comma list, e.g. 1,3,5")] = None,
+    songs: Annotated[str | None, typer.Option(help="comma list of song ids, e.g. S01,S02")] = None,
+    sa_csv: Annotated[Path | None, typer.Option(help="CSV with columns song,sa_hz")] = None,
+    cache: Annotated[
+        Path | None, typer.Option(help="lead-sheet cache (default data/cache)")
+    ] = None,
+) -> None:
+    """Six metrics for the <song>.level<N>.tab.json files in a directory -> CSV.
+
+    Also writes <out>.monotonicity.csv (one row per song)."""
+    from pydantic import ValidationError
+
+    from tartal.eval.run import COLUMNS, MONO_COLUMNS, evaluate_dir, load_sa_csv, write_csv
+    from tartal.paths import data_dir
+
+    if not directory.is_dir():
+        console.print(f"[red]not a directory: {directory}[/red]")
+        raise typer.Exit(code=2)
+    try:
+        rows, mono = evaluate_dir(
+            directory,
+            cache or data_dir() / "cache",
+            system=system,
+            songs=songs.split(",") if songs else None,
+            levels=[int(x) for x in levels.split(",")] if levels else None,
+            sa_by_song=load_sa_csv(sa_csv),
+        )
+    except (OSError, ValueError, ValidationError) as e:
+        console.print(f"[red]{type(e).__name__}: {e}[/red]")
+        raise typer.Exit(code=2) from e
+    if not rows:
+        console.print(f"[red]no <song>.level<N>.tab.json files in {directory}[/red]")
+        raise typer.Exit(code=1)
+    mono_out = out.with_name(out.stem + ".monotonicity.csv")
+    write_csv(out, rows, COLUMNS)
+    write_csv(mono_out, mono, MONO_COLUMNS)
+    console.print(f"{len(rows)} tabs, {len(mono)} songs")
+    console.print(str(out))
+    console.print(str(mono_out))
 
 
 @app.command()
