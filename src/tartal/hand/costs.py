@@ -14,7 +14,7 @@ from tartal.schema import HandProfile
 
 from .fingering import Note, finger
 from .fitts import move_time
-from .geometry import event_span_mm, fret_pos_mm, fret_width_mm
+from .geometry import event_span_mm, fret_pos_mm, fret_span, fret_width_mm
 from .levels import LevelConfig
 
 MOVE_DISTANCE_COST_PER_MM = 0.01
@@ -28,7 +28,10 @@ def c_phys(notes: Sequence[Note], capo: int, profile: HandProfile, level_cfg: Le
     """
     w = level_cfg.w
     fing = finger(notes, capo)
-    stretch = event_span_mm(notes, capo, profile.scale_length_mm) / profile.max_span_mm
+    if level_cfg.max_fret_span is not None:  # frets-not-mm baseline
+        stretch = fret_span(notes) / level_cfg.max_fret_span
+    else:
+        stretch = event_span_mm(notes, capo, profile.scale_length_mm) / profile.max_span_mm
     open_used = sum(1 for _, f in notes if f == 0)
     return (
         w.stretch * stretch**2

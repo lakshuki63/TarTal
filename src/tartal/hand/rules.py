@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from tartal.schema import HandProfile
 
 from .fingering import Note, finger
-from .geometry import event_span_mm
+from .geometry import event_span_mm, fret_span
 from .levels import LevelConfig
 
 
@@ -31,7 +31,10 @@ def check(
 
     fing = finger(notes, capo)
     span = event_span_mm(notes, capo, profile.scale_length_mm)
-    if span > profile.max_span_mm:
+    if level_cfg.max_fret_span is not None:  # frets-not-mm baseline
+        if fret_span(notes) > level_cfg.max_fret_span:
+            reasons.append(f"span {fret_span(notes)} frets > max {level_cfg.max_fret_span}")
+    elif span > profile.max_span_mm:
         reasons.append(f"span {span:.1f} mm > max {profile.max_span_mm:.1f} mm")
     if fing.fingers > level_cfg.max_fingers:
         reasons.append(f"{fing.fingers} fingers > max {level_cfg.max_fingers}")

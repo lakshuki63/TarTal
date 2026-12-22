@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 from rich.console import Console
 
 from tartal import __version__
+
+if TYPE_CHECKING:
+    import numpy as np
 
 app = typer.Typer(
     name="tartal",
@@ -96,6 +99,22 @@ def listen(
     console.print(str(out or result.path))
 
 
+def _full_mix_notes(sha: str, audio: Path | None) -> np.ndarray:
+    """Basic Pitch notes of the whole mix, from the cache or (with ``audio``) transcribed now."""
+    from tartal.listen.fullmix import cached_fullmix_notes, fullmix_notes
+
+    notes = cached_fullmix_notes(sha)
+    if notes is not None:
+        return notes
+    if audio is None:
+        raise ValueError("--system naive needs --audio FILE the first time for a song")
+    from tartal.listen.audio import sha256_file
+
+    if sha256_file(audio) != sha:
+        raise ValueError(f"{audio.name} is not the song this lead sheet was made from")
+    return fullmix_notes(audio)[1]
+
+
 @app.command()
 def arrange(
     leadsheet: Path,
@@ -113,35 +132,82 @@ def arrange(
     indian: Annotated[
         str, typer.Option(help="use the lead sheet's Indian features: auto (if present) or off")
     ] = "auto",
+    system: Annotated[
+        str,
+        typer.Option(
+            help="full, or a baseline: chords (chord shapes only), naive (transcribe, lowest "
+            "frets), nohand (reach in frets, not mm)"
+        ),
+    ] = "full",
+    audio: Annotated[
+        Path | None,
+        typer.Option(help="the song, for --system naive (needed once: the notes are cached)"),
+    ] = None,
+    capo_search: Annotated[
+        bool, typer.Option("--capo-search/--no-capo-search", help="off = capo 0 (ablation)")
+    ] = True,
+    alternative: Annotated[
+        int, typer.Option(min=0, help="another version: 0 = the best tab, 1 = next cheapest, ...")
+    ] = 0,
+    section: Annotated[
+        str | None, typer.Option(help="with --alternative: change only this section, e.g. P3")
+    ] = None,
     out: Annotated[Path | None, typer.Option(help="tab JSON path (default: next to input)")] = None,
 ) -> None:
     """Lead sheet -> tab JSON for a hand profile and level."""
     import time
+    from itertools import islice
 
     from pydantic import ValidationError
 
+    from tartal.arrange.arranger import alternatives
     from tartal.arrange.arranger import arrange as run_arrange
+    from tartal.eval import baselines
     from tartal.schema import ArrangeOptions, HandProfile, LeadSheet
 
     try:
+        if system not in ("full", "chords", "naive", "nohand"):
+            raise ValueError(f"unknown system {system!r}; use full, chords, naive or nohand")
+        if system in ("chords", "naive") and (alternative or section):
+            raise ValueError(f"--alternative and --section do not apply to --system {system}")
+        if section and not alternative:
+            raise ValueError("--section needs --alternative N")
+        if not capo_search and capo not in ("auto", "0"):
+            raise ValueError("give --capo or --no-capo-search, not both")
         ls = LeadSheet.model_validate_json(leadsheet.read_text(encoding="utf-8"))
         options = ArrangeOptions.model_validate(
             {
-                "capo": capo if capo == "auto" else int(capo),
+                "capo": 0 if not capo_search else capo if capo == "auto" else int(capo),
                 "texture": texture,
                 "indian_mode": indian,
+                "k_best": max(20, alternative),
             }
         )
         profile = HandProfile(max_span_mm=span, scale_length_mm=scale, level=level)
+        cfg = baselines.fret_span_config(level) if system == "nohand" else None
+        mix = _full_mix_notes(ls.audio.sha256, audio) if system == "naive" else None
+        t0 = time.perf_counter()
+        if system == "chords":
+            tab = baselines.chords_only(ls, profile, level)
+        elif mix is not None:
+            tab = baselines.naive_tab(mix, ls, profile, level)
+        elif alternative:
+            versions = alternatives(ls, profile, level, options, section, cfg=cfg)
+            found = next(islice(versions, alternative, None), None)
+            if found is None:
+                raise ValueError(f"there is no alternative {alternative} here; try a lower number")
+            tab = found
+        else:
+            tab = run_arrange(ls, profile, level, options, cfg)
+        elapsed = time.perf_counter() - t0
     except (OSError, ValueError, ValidationError) as e:
         console.print(f"[red]{type(e).__name__}: {e}[/red]")
         raise typer.Exit(code=2) from e
-    t0 = time.perf_counter()
-    tab = run_arrange(ls, profile, level, options)
-    elapsed = time.perf_counter() - t0
     if out is None:
         stem = leadsheet.name.split(".")[0]
-        out = leadsheet.with_name(f"{stem}.level{level}.tab.json")
+        parts = [stem, *([system] if system != "full" else [])]
+        parts += [f"{section or 'song'}-alt{alternative}"] if alternative else []
+        out = leadsheet.with_name(f"{'.'.join(parts)}.level{level}.tab.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(tab.model_dump_json(indent=1), encoding="utf-8")
     s = tab.summary

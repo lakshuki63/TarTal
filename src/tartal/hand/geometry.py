@@ -34,6 +34,12 @@ def span_mm(abs_frets: Iterable[int], L: float) -> float:
     return fret_pos_mm(max(fretted), L) - fret_pos_mm(min(fretted), L)
 
 
+def fret_span(notes: Iterable[tuple[int, int]]) -> int:
+    """Highest minus lowest fretted fret of ``(string, fret_rel)`` notes (0 below two)."""
+    fretted = [f for _, f in notes if f > 0]
+    return max(fretted) - min(fretted) if fretted else 0
+
+
 def event_span_mm(notes: Iterable[tuple[int, int]], capo: int, L: float) -> float:
     """Span (mm) of an event's ``(string, fret_rel)`` notes, measured on abs frets capo + fret."""
     return span_mm((capo + fret for _, fret in notes if fret > 0), L)

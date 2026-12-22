@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from tartal.hand.levels import LevelConfig
 from tartal.indian.config import indian_config
 from tartal.schema import ArrangeOptions, HandProfile, LeadSheet, TabIR
 
@@ -40,12 +41,13 @@ def search_capo(
     level: int,
     options: ArrangeOptions | None = None,
     capos: tuple[int, ...] = CAPOS,
+    cfg: LevelConfig | None = None,
 ) -> tuple[int, TabIR, dict[int, float]]:
     """Best capo, its tab (with ``capo_costs`` and ``capo_auto`` set) and the cost per capo."""
     options = options or ArrangeOptions()
     if not capos:
         raise ValueError("no capo to try")
-    tabs = {c: arrange_with_capo(ls, profile, level, options, c) for c in capos}
+    tabs = {c: arrange_with_capo(ls, profile, level, options, c, cfg) for c in capos}
     costs = {c: t.summary.total_cost for c, t in tabs.items()}
     ranked = dict(costs)
     prior = None

@@ -14,7 +14,7 @@ results/
 ├─ 06b-melody-register/ summary.md, register/monotonicity/timing/capo_costs.csv (recognisability fix)
 ├─ 07a-eval-metrics/    summary.md
 ├─ 07b-tab-lm/          training.md (loss curve PNG, perplexity, config)
-├─ 08-rerank-baselines/ systems.csv (4 systems on dev songs)
+├─ 08-rerank-baselines/ summary.md, systems.csv (4 systems on dev songs), kbest.csv
 ├─ 09-backend/ … 11b-deploy/  summary.md (endpoints, latency, live URL)
 ├─ 12-benchmark/        summary.md, main_table.csv, ablations.csv, figures/*.png
 ├─ 13-pilot-study/      summary.md, stats.csv, figures/*.png (aggregates only)
