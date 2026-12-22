@@ -20,6 +20,10 @@ Levels and textures (stage 5): the level config sets limits, weights, ``min_note
 default texture; the texture (``textures.py``) adds accompaniment options and events. Capo
 ``auto`` runs ``capo.search_capo`` (capo 0-7, lowest total cost).
 
+Other versions (stage 8): ``alternatives`` runs the k-best search (``kbest.py``) with every event
+outside the chosen section fixed to the default tab, so the costs of joining both neighbours count.
+The default tab itself stays the whole-song Viterbi path.
+
 Indian (stage 6, lead sheets from Indian-mode Listen, ``options.indian_mode`` != off): drone
 events and sam come from ``events``; accompaniment is limited to the raga's pitch set; a slide
 must stay on one string with both notes fretted (``SLIDE_BREAK`` otherwise), and it is written as
@@ -31,8 +35,8 @@ Pure and deterministic: no I/O, no randomness (``options.seed`` is unused).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import replace
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, replace
 
 import numpy as np
 import numpy.typing as npt
@@ -68,6 +72,7 @@ from .events import (
     section_at,
     slots_to_times,
 )
+from .kbest import kbest_viterbi
 from .register import choose_registers, split_phrases
 from .textures import expand_events
 from .viterbi import IntArray, viterbi
@@ -79,6 +84,7 @@ HAND_FRAME_FRETS = 4  # one finger per fret
 _NONE = -1  # "no position" in the position arrays
 
 __all__ = [
+    "alternatives",
     "arrange",
     "arrange_with_capo",
     "frame_move",
@@ -176,14 +182,18 @@ def arrange(
     profile: HandProfile,
     level: int,
     options: ArrangeOptions | None = None,
+    cfg: LevelConfig | None = None,
 ) -> TabIR:
-    """Arrange the lead sheet for this hand and level; capo ``auto`` searches capo 0-7."""
+    """Arrange the lead sheet for this hand and level; capo ``auto`` searches capo 0-7.
+
+    ``cfg`` replaces the level's preset (as in ``arrange_with_capo``).
+    """
     options = options or ArrangeOptions()
     if options.capo == "auto":
         from .capo import search_capo
 
-        return search_capo(ls, profile, level, options)[1]
-    return arrange_with_capo(ls, profile, level, options, int(options.capo))
+        return search_capo(ls, profile, level, options, cfg=cfg)[1]
+    return arrange_with_capo(ls, profile, level, options, int(options.capo), cfg)
 
 
 def _voicing_table(
@@ -218,6 +228,81 @@ def arrange_with_capo(
     ``cfg`` replaces the level's preset (e.g. the reports' unfolded melody page).
     """
     cfg = cfg or level_config(level)
+    p = _prepare(ls, profile, options, capo, cfg)
+    path, total = _solve(p.events, p.cands, profile, cfg)
+    return _path_tab(ls, profile, level, capo, cfg, p, path, total)
+
+
+def alternatives(
+    ls: LeadSheet,
+    profile: HandProfile,
+    level: int,
+    options: ArrangeOptions | None = None,
+    section: str | None = None,
+    k: int | None = None,
+    cfg: LevelConfig | None = None,
+) -> Iterator[TabIR]:
+    """The default tab, then up to ``k`` (``options.k_best``) other versions, cheapest first.
+
+    ``section`` (e.g. ``"P3"``): only that section changes; every other event keeps the default
+    tab's notes. ``None``: the whole song may change. All versions use the default tab's capo and
+    only rule-checked candidates. ``summary.total_cost`` is always the whole song's cost.
+
+    Lazy: a tab is built when it is asked for (building one takes about a tenth of the search).
+    """
+    options = options or ArrangeOptions()
+    k = k or options.k_best
+    cfg = cfg or level_config(level)
+    if section is not None and section not in {s.id for s in ls.sections}:
+        raise ValueError(f"unknown section {section!r}; known: {[s.id for s in ls.sections]}")
+    searched = arrange(ls, profile, level, options, cfg) if options.capo == "auto" else None
+    capo = searched.capo if searched is not None else int(options.capo)
+    p = _prepare(ls, profile, options, capo, cfg)
+    best, best_total = _solve(p.events, p.cands, profile, cfg)
+    yield searched or _path_tab(ls, profile, level, capo, cfg, p, best, best_total)
+
+    free = [section is None or e.section == section for e in p.events]
+    cands = [c if f else [c[b]] for c, f, b in zip(p.cands, free, best, strict=True)]
+    paths = _solve_kbest(p.events, cands, profile, cfg, k + 1)
+    others = [
+        ([i if f else b for i, f, b in zip(path, free, best, strict=True)], total)
+        for path, total in paths
+    ]
+    for path, total in [o for o in others if o[0] != best][:k]:
+        tab = _path_tab(ls, profile, level, capo, cfg, p, path, total)
+        if searched is not None:
+            tab.summary.capo_costs = searched.summary.capo_costs
+            tab.summary.capo_auto = True
+        yield tab
+
+
+@dataclass(frozen=True)
+class _Problem:
+    events: list[Event]
+    cands: list[list[Candidate]]
+    register_cost: float
+    warnings: list[str]
+
+
+def _path_tab(
+    ls: LeadSheet,
+    profile: HandProfile,
+    level: int,
+    capo: int,
+    cfg: LevelConfig,
+    p: _Problem,
+    path: Sequence[int],
+    total: float,
+) -> TabIR:
+    chosen = [p.cands[t][k] for t, k in enumerate(path)]
+    total += p.register_cost
+    return _build_tab(ls, profile, level, capo, p.events, chosen, total, cfg, list(p.warnings))
+
+
+def _prepare(
+    ls: LeadSheet, profile: HandProfile, options: ArrangeOptions, capo: int, cfg: LevelConfig
+) -> _Problem:
+    """Events (texture and phrase octaves applied) and their rule-valid candidates."""
     warnings: list[str] = []
     texture = resolve_texture(options, cfg)
     spec = texture_spec(texture)
@@ -255,11 +340,42 @@ def arrange_with_capo(
             table = _voicing_table(ev, profile, cfg, capo, vmemo) if spec.voicing_notes else None
             cache[key] = candidates(ev, profile, cfg, capo, texture, table, allowed)
         cands.append(cache[key])
+    return _Problem(events, cands, register_cost, warnings)
 
-    path, total = _solve(events, cands, profile, cfg)
-    total += register_cost
-    chosen = [cands[t][k] for t, k in enumerate(path)]
-    return _build_tab(ls, profile, level, capo, events, chosen, total, cfg, warnings)
+
+class _Steps:
+    """Per-event arrays for the transition cost, shared by both solvers."""
+
+    def __init__(
+        self,
+        events: Sequence[Event],
+        cands: Sequence[Sequence[Candidate]],
+        profile: HandProfile,
+        cfg: LevelConfig,
+    ) -> None:
+        self.profile, self.cfg = profile, cfg
+        self.local = [np.array([c.local for c in cs]) for cs in cands]
+        self.lohi = [_low_high(c) for c in cands]
+        self.string = [_melody_string_array(c) for c in cands]  # 0 = no melody
+        self.fretted = [
+            np.array([c.melody is not None and c.melody[1] > 0 for c in cs]) for cs in cands
+        ]
+        self.slide_into = [
+            t > 0 and _slides(events[t - 1]) and events[t].melody_midi is not None
+            for t in range(len(events))
+        ]
+        self.times = [e.t_s for e in events]
+
+    def cost(
+        self, t: int, base: IntArray, last_t: FloatArray, string: IntArray, fretted: npt.NDArray
+    ) -> tuple[FloatArray, IntArray]:
+        """(cost, new frame base) from previous states (rows) to the candidates of step ``t``."""
+        move, new_base = frame_move(base, last_t, *self.lohi[t], self.times[t], self.profile)
+        same = (string[:, None] == self.string[t][None, :]) & (self.string[t][None, :] > 0)
+        out = self.cfg.w.move * move - LEGATO_BONUS * same
+        if self.slide_into[t]:
+            out = out + SLIDE_BREAK * ~(same & (fretted[:, None] & self.fretted[t][None, :]))
+        return np.asarray(out, dtype=np.float64), new_base
 
 
 def _solve(
@@ -270,35 +386,56 @@ def _solve(
 ) -> tuple[list[int], float]:
     if not events:
         return [], 0.0
-    lohi = [_low_high(c) for c in cands]
-    mstr = [_melody_string_array(c) for c in cands]
-    mfret = [np.array([c.melody[1] if c.melody else -1 for c in cs]) for cs in cands]
-    slide_into = [
-        t > 0 and _slides(events[t - 1]) and events[t].melody_midi is not None
-        for t in range(len(events))
-    ]
-    times = [e.t_s for e in events]
+    st = _Steps(events, cands, profile, cfg)
     # carried (frame base, time of the last fretted event) along each candidate's best path
-    base: list[IntArray] = [lohi[0][0]]
-    last_t: list[FloatArray] = [np.where(lohi[0][0] >= 0, times[0], 0.0)]
-    new_bases: list[IntArray] = [lohi[0][0][None, :]]  # [t] = new base per (prev, cur) pair
+    low = [lo for lo, _ in st.lohi]
+    base: list[IntArray] = [low[0]]
+    last_t: list[FloatArray] = [np.where(low[0] >= 0, st.times[0], 0.0)]
+    new_bases: list[IntArray] = [low[0][None, :]]  # [t] = new base per (prev, cur) pair
 
     def trans(t: int, back: IntArray | None) -> FloatArray:
         if back is not None:  # step t-1's back-pointers exist: fix its carried state
-            k = np.arange(len(back))
-            fretted = lohi[t - 1][0] >= 0
-            base.append(new_bases[t - 1][back, k])
-            last_t.append(np.where(fretted, times[t - 1], last_t[t - 2][back]))
-        cost, nb = frame_move(base[t - 1], last_t[t - 1], *lohi[t], times[t], profile)
+            base.append(new_bases[t - 1][back, np.arange(len(back))])
+            last_t.append(np.where(low[t - 1] >= 0, st.times[t - 1], last_t[t - 2][back]))
+        cost, nb = st.cost(t, base[t - 1], last_t[t - 1], st.string[t - 1], st.fretted[t - 1])
         new_bases.append(nb)
-        same = (mstr[t - 1][:, None] == mstr[t][None, :]) & (mstr[t][None, :] > 0)
-        out = cfg.w.move * cost - LEGATO_BONUS * same
-        if slide_into[t]:
-            fretted = (mfret[t - 1][:, None] > 0) & (mfret[t][None, :] > 0)
-            out = out + SLIDE_BREAK * ~(same & fretted)
-        return np.asarray(out, dtype=np.float64)
+        return cost
 
-    return viterbi([np.array([c.local for c in cs]) for cs in cands], trans)
+    return viterbi(st.local, trans)
+
+
+def _solve_kbest(
+    events: Sequence[Event],
+    cands: Sequence[Sequence[Candidate]],
+    profile: HandProfile,
+    cfg: LevelConfig,
+    k: int,
+) -> list[tuple[list[int], float]]:
+    """The k cheapest paths; every kept history carries its own hand frame and time."""
+    if not events:
+        return []
+    st = _Steps(events, cands, profile, cfg)
+    n_ev = len(events)
+    # state of each entry of the previous step: frame base, event index of the last fretted event
+    base = st.lohi[0][0]
+    last = np.where(base >= 0, 0, _NONE)
+    group = np.zeros(0, dtype=np.int64)
+    new_base = np.zeros((0, 0), dtype=np.int64)
+    times = np.array([*st.times, 0.0])  # index -1 = nothing fretted yet
+
+    def trans(t: int, cand: IntArray, parent: IntArray | None) -> tuple[FloatArray, IntArray]:
+        nonlocal base, last, group, new_base
+        if parent is not None:
+            base = new_base[group[parent], cand]
+            last = np.where(st.lohi[t - 1][0][cand] >= 0, t - 1, last[parent])
+        string, fretted = st.string[t - 1][cand], st.fretted[t - 1][cand]
+        key = (((base + 1) * (n_ev + 1) + last + 1) * 7 + string) * 2 + fretted
+        _, first, inverse = np.unique(key, return_index=True, return_inverse=True)
+        group = np.asarray(inverse, dtype=np.int64)
+        cost, new_base = st.cost(t, base[first], times[last[first]], string[first], fretted[first])
+        return cost, group
+
+    return kbest_viterbi(st.local, trans, k)
 
 
 def _slides(ev: Event) -> bool:

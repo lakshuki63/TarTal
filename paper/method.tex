@@ -1,0 +1,82 @@
+% Method section draft (stage 8). Included by the main file in stage 14.
+% Numbers come from configs/levels.yaml and src/tartal; keep both in step.
+\section{Method: arranging for one hand}
+\label{sec:method}
+
+\subsection{Search problem}
+The lead sheet is turned into a sequence of events $t = 1,\dots,T$, one per grid slot where a melody
+note, a bass note, a chord or a texture note starts. For each event we list the playable candidates
+$x_t \in X_t$: a position for the melody note combined with the accompaniment the level's texture
+offers. A candidate is a set of (string, fret) pairs. It is kept only if it passes the hard rules of
+the hand model: one note per string, the level's limits on frets, fingers, barres and melody strings,
+the melody on top, and a span within the player's reach,
+\begin{equation}
+  \mathrm{span}(x) = d(f_{\max}) - d(f_{\min}) \le S, \qquad d(n) = L\,(1 - 2^{-n/12}),
+  \label{eq:span}
+\end{equation}
+where $f_{\min}, f_{\max}$ are the lowest and highest fretted frets counted from the nut (capo
+included), $L$ is the scale length and $S$ the player's hand span, all in millimetres.
+
+\subsection{Cost function}
+The arrangement minimises
+\begin{equation}
+  C(x_{1:T}) = \sum_{t=1}^{T} \bigl[ w_{\mathrm{phys}}\, c_{\mathrm{phys}}(x_t)
+      + c_{\mathrm{mus}}(x_t) \bigr]
+    + \sum_{t=2}^{T} \bigl[ w_{\mathrm{move}}\, c_{\mathrm{move}}(x_{t-1}, x_t)
+      - \beta\, \ell(x_{t-1}, x_t) + c_{\mathrm{slide}}(x_{t-1}, x_t) \bigr] + R .
+  \label{eq:cost}
+\end{equation}
+The effort of holding a shape is
+\begin{equation}
+  c_{\mathrm{phys}}(x) = w_s \Bigl(\frac{\mathrm{span}(x)}{S}\Bigr)^2 + w_f \frac{n_f}{4}
+    + w_b\,[\text{barre}] + w_p \frac{p}{12} - w_o\, n_o ,
+\end{equation}
+with $n_f$ fingers, position $p$ in frets above the capo and $n_o$ open strings. The musical cost
+$c_{\mathrm{mus}}$ penalises a missing or displaced melody note, uncovered chord tones and notes
+outside the chord, a wrong or missing bass note, and texture notes left out. The hand covers a frame
+of four frets. Notes inside the frame need no move; otherwise the frame shifts by the smallest
+distance $D$ (mm) that reaches the notes, and
+\begin{equation}
+  c_{\mathrm{move}} = \frac{\max(0,\, MT - \Delta t)}{\Delta t} + 0.01\, D, \qquad
+  MT = a + b \log_2\Bigl(1 + \frac{D}{W}\Bigr),
+\end{equation}
+where $\Delta t$ is the time since the last fretted event, $W$ the width of the target fret space, and
+$a = 0.10$~s, $b = 0.12$~s/bit are default Fitts coefficients, not fitted to players. The term
+$\ell$ is 1 when two consecutive events play the melody on the same string ($\beta = 0.05$).
+$c_{\mathrm{slide}}$ is a large constant for a slide that does not stay fretted on one string. $R$ is
+the cost of playing melody phrases outside their original octave, which is chosen per phrase before
+the search. All weights are set per level in one configuration file. The capo (frets 0--7) is found by
+solving the problem once per capo and keeping the cheapest.
+
+\subsection{Search and alternative versions}
+We minimise \eqref{eq:cost} over the whole song with the Viterbi algorithm. The frame position and
+$\Delta t$ depend on the path, so each candidate carries them from its best predecessor. This makes
+the search approximate in the hand state and exact otherwise.
+
+To offer other versions of a passage we use list Viterbi, which keeps the $k$ cheapest distinct
+histories of every candidate ($k = 20$) instead of one, each with its own hand state. To vary one
+eight-bar section, all events outside it are fixed to the chosen arrangement. The costs of entering
+and leaving the section are therefore part of the ranking, and every version joins its neighbours.
+All versions are built from candidates that passed the hard rules, so each is playable under the
+model. Since the hand state is tracked per history, the list search can find a path slightly cheaper
+than the Viterbi path; the default output stays the Viterbi path.
+
+\paragraph{Re-ranking (future work).} The $k$ versions could be re-ranked by a tablature language
+model, $C'(x) = C(x) - w_{\mathrm{lm}} \sum_i \log p(\tau_i \mid \tau_{<i})$ over the tab tokens
+$\tau$. We did not train or evaluate such a model; all results use the cost in \eqref{eq:cost} alone.
+
+\subsection{Baselines}
+\label{sec:baselines}
+\begin{description}
+  \item[Chords only.] The standard open or barre shape with the lowest top fret for each detected
+    chord, strummed once at each chord change. Chord types without a shape in the library are
+    simplified (extensions to the seventh chord, suspended chords to root and fifth).
+  \item[Naive transcribe-then-tab.] Basic Pitch on the full mix, notes from MIDI 40 to 88 snapped to
+    the same beat grid. At each onset the highest note and at most two below it take the lowest fret
+    on a free string. There is no search and no playability check.
+  \item[Frets, not millimetres.] Our arranger with \eqref{eq:span} replaced by
+    $f_{\max} - f_{\min} \le 4$ and the stretch term by $\bigl((f_{\max} - f_{\min})/4\bigr)^2$,
+    for every player and neck position. The move cost is unchanged, so the comparison isolates
+    how reach is measured.
+\end{description}
+The first two use no capo and depend on neither the player nor the level.

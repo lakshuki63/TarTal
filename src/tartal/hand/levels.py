@@ -55,6 +55,8 @@ class LevelConfig(_Cfg):
     ornaments: Literal["none", "slides", "all"]  # Indian ornaments kept from the lead sheet
     bass_beats: list[int] | Literal["all"]  # beat positions (0 = downbeat) allowing a bass note
     melody_strings: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6])
+    # span limit in frets (highest - lowest fretted) instead of mm; only the frets-not-mm baseline
+    max_fret_span: int | None = Field(default=None, ge=1)
     w: Weights
 
     def bass_allowed(self, beat_pos: int | None) -> bool:
