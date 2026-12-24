@@ -1,7 +1,8 @@
 # Stage 9 · Backend API, queue, caching, limits, Docker
 
 - Date: 2026-12-24 · Branch: `feat/backend-api` (from `main` 448da45) · Code commit: `095306f`
-- Status: code complete; one check open (golden clip through `docker compose` with the real models)
+- Status: wip, Done-when 3/5. Open: golden clip with a real Redis container on native Windows, and
+  through `docker compose` (both need Docker Desktop, which was off)
 
 ## What was built
 
@@ -11,6 +12,18 @@
 - Lead sheets cached by audio hash and Listen options. Uploads and stems are deleted after the job.
 - Two CPU images (API without torch, worker with the models), a compose file and a GPU override.
 - Licence guard for the packages in the production images.
+
+## What was run
+
+```
+uv run ruff check . && uv run ruff format --check . && uv run mypy
+uv run pytest                                              # CPU tests, in five parallel groups
+uv run --extra models pytest -m "gpu or slow"              # Listen and arranger parts, run separately
+uv run python scripts/check_prod_licences.py --lock uv.lock
+uv run python scripts/api_latency.py --repeat 2            # tab_latency.csv, run alone
+```
+
+Config: defaults in `.env.example` (`TARTAL_USE_LM=false`).
 
 ## Checks
 
