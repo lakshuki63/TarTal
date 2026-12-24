@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -22,6 +23,10 @@ SR = 44100
 MAX_SECONDS = 360.0
 MAX_BYTES = 20 * 1024 * 1024
 FFMPEG_TIMEOUT_S = 120
+FFPROBE_TIMEOUT_S = 20
+# Uploads: containers only. Playlists (hls, concat, dash) could make ffmpeg open other files.
+UPLOAD_FORMATS = "mov,mp4,m4a,matroska,webm,aac,ogg,wav,w64,mp3,flac,aiff,asf,caf,amr"
+UPLOAD_INPUT = ["-protocol_whitelist", "file,pipe", "-format_whitelist", UPLOAD_FORMATS]
 
 Mode = Literal["research", "api"]
 
@@ -56,10 +61,34 @@ def sha256_file(path: Path, chunk: int = 1 << 20) -> str:
     return h.hexdigest()
 
 
-def _decode(path: Path) -> tuple[np.ndarray, int]:
+def probe_duration(path: Path) -> float:
+    """Duration in seconds from the header, without decoding. Raises ``UnsupportedAudio``."""
     try:
-        y, sr = sf.read(str(path), dtype="float32", always_2d=True)
-        return y, int(sr)
+        info = sf.info(str(path))
+        return float(info.frames) / float(info.samplerate)
+    except Exception:  # unknown container (m4a, ...) or not audio
+        ffprobe = shutil.which("ffprobe")
+    if ffprobe is None:
+        raise UnsupportedAudio(f"cannot read {path.name}; install ffmpeg for formats like m4a")
+    cmd = [ffprobe, "-v", "error", *UPLOAD_INPUT, "-select_streams", "a:0"]
+    cmd += ["-show_entries", "stream=codec_type:format=duration", "-of", "json", str(path)]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, timeout=FFPROBE_TIMEOUT_S, check=False)
+        found = json.loads(proc.stdout or b"{}")
+        if proc.returncode == 0 and found.get("streams"):
+            return float(found["format"]["duration"])
+    except (subprocess.TimeoutExpired, ValueError, KeyError) as e:
+        raise UnsupportedAudio(f"cannot read {path.name}") from e
+    raise UnsupportedAudio(f"not audio: {path.name}")
+
+
+def _decode(path: Path, limit_s: float | None = None) -> tuple[np.ndarray, int]:
+    """``limit_s`` (uploads): stop decoding there, whatever length the header claims."""
+    try:
+        with sf.SoundFile(str(path)) as f:
+            sr = int(f.samplerate)
+            frames = -1 if limit_s is None else int(limit_s * sr)
+            return f.read(frames, dtype="float32", always_2d=True), sr
     except Exception as e:  # unknown container (m4a, ...) or not audio
         sf_error = e
     ffmpeg = shutil.which("ffmpeg")
@@ -67,7 +96,9 @@ def _decode(path: Path) -> tuple[np.ndarray, int]:
         raise UnsupportedAudio(
             f"cannot decode {path.name} ({sf_error}); install ffmpeg for formats like m4a"
         )
-    cmd = [ffmpeg, "-v", "error", "-i", str(path), "-f", "wav", "-acodec", "pcm_f32le"]
+    cmd = [ffmpeg, "-v", "error", *(UPLOAD_INPUT if limit_s is not None else [])]
+    cmd += ["-i", str(path), *(["-t", str(limit_s)] if limit_s is not None else [])]
+    cmd += ["-f", "wav", "-acodec", "pcm_f32le"]
     cmd += ["-ar", str(SR), "-ac", "2", "pipe:1"]
     try:
         proc = subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT_S, check=False)
@@ -86,7 +117,7 @@ def load_audio(
     path = Path(path)
     if mode == "api" and path.stat().st_size > MAX_BYTES:
         raise AudioTooLarge(f"{path.name} is larger than {MAX_BYTES // 2**20} MB")
-    y, sr = _decode(path)
+    y, sr = _decode(path, max_s + 1.0 if mode == "api" else None)
     if y.size == 0 or len(y) < sr // 100:
         raise UnsupportedAudio(f"{path.name} has no audio")
     duration = len(y) / sr
@@ -94,7 +125,7 @@ def load_audio(
     trimmed: float | None = None
     if duration > max_s:
         if mode == "api":
-            raise AudioTooLong(f"{path.name} is {duration:.0f} s; the limit is {max_s:.0f} s")
+            raise AudioTooLong(f"{path.name} is over the limit; the limit is {max_s:.0f} s")
         y = y[: int(max_s * sr)]
         trimmed = max_s
         warnings.append(f"audio trimmed from {duration:.1f} s to {max_s:.0f} s")

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "AUDIO_TOO_LONG",
+    "message": "This song is longer than 6 minutes. Please upload a shorter clip."
+  }
+}

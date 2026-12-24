@@ -11,7 +11,11 @@ from tartal.schema import (
     STANDARD_TUNING,
     ArrangeOptions,
     ArrangeRequest,
+    ErrorResponse,
     HandProfile,
+    Health,
+    JobCreated,
+    JobStatus,
     LeadSheet,
     TabIR,
     TabNote,
@@ -25,6 +29,10 @@ from tartal.schema import (
         (HandProfile, "profile.example.json"),
         (ArrangeRequest, "arrange_request.example.json"),
         (TabIR, "tab.example.json"),
+        (JobCreated, "job_created.example.json"),
+        (JobStatus, "job_status.example.json"),
+        (ErrorResponse, "error.example.json"),
+        (Health, "health.example.json"),
     ],
 )
 def test_round_trip(model, fixture, load_fixture):

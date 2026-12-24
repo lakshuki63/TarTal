@@ -1,0 +1,13 @@
+# Allow-list: data/, songs, weights, notebooks, paper, results and private notes can never get in.
+*
+!src
+!configs
+!scripts/fetch_weights.py
+!scripts/check_prod_licences.py
+!docker/start-worker.sh
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+**/__pycache__

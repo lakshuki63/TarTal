@@ -1,0 +1,48 @@
+# docker compose -f docker/compose.yaml up --build     -> http://localhost:8000/api/health
+# NVIDIA GPU:  docker compose -f docker/compose.yaml -f docker/compose.gpu.yaml up --build
+name: tartal
+
+x-env: &env
+  REDIS_URL: redis://redis:6379/0
+  TARTAL_USE_LM: "false" # until DadaGP terms allow commercial use
+  TARTAL_DELETE_AUDIO: "true"
+  TARTAL_JOB_TIMEOUT_S: ${TARTAL_JOB_TIMEOUT_S:-900}
+
+services:
+  redis: # not published: only the API and the worker can reach it
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    image: tartal-api
+    build: { context: .., dockerfile: docker/api.Dockerfile }
+    environment:
+      <<: *env
+      TARTAL_RATE_LIMIT: ${TARTAL_RATE_LIMIT:-5/hour}
+      TARTAL_CORS_ORIGIN: ${TARTAL_CORS_ORIGIN:-http://localhost:3000}
+      TARTAL_COOKIE_SECURE: ${TARTAL_COOKIE_SECURE:-false}
+    ports: ["127.0.0.1:${TARTAL_PORT:-8000}:8000"]
+    volumes: ["data:/data"]
+    depends_on: { redis: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      retries: 6
+    restart: unless-stopped
+
+  worker:
+    image: tartal-worker
+    build: { context: .., dockerfile: docker/worker.Dockerfile }
+    environment:
+      <<: *env
+      TARTAL_DEVICE: cpu
+    volumes: ["data:/data", "weights:/weights"]
+    depends_on: { redis: { condition: service_healthy } }
+    restart: unless-stopped
+
+volumes:
+  data:
+  weights:

@@ -24,12 +24,36 @@ dependencies = [
     "numba>=0.59",
     "mir_eval>=0.7",
     "pretty_midi>=0.2.10",
+    # Backend (stage 9). In core so that CI and a plain `uv run pytest` run the API tests.
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "python-multipart>=0.0.18",
+    "pydantic-settings>=2.4",
+    "huey>=2.5",
+    "redis>=5",
+    "structlog>=24",
 ]
 
 [project.optional-dependencies]
 # Pretrained models (GPU). Install with `uv sync --extra models`. Never in CI.
 # Licences: see THIRD_PARTY_NOTICES.md. NEVER add madmom or MuScriptor.
 models = [
+    "torch==2.5.1",
+    "torchaudio==2.5.1",
+    "demucs==4.0.1",
+    "beat-this==1.1.0",
+    "rotary-embedding-torch>=0.6",
+    "einops>=0.7",
+    "soxr>=0.3",
+    "tqdm>=4.66",
+    "basic-pitch==0.4.0",
+    "onnxruntime>=1.17",
+    # resampy<0.4.3 (pulled by basic-pitch) imports pkg_resources, removed from newer setuptools.
+    "setuptools<81",
+    "chord-recognition",
+]
+# The same models on CPU torch, for the default Docker image (no CUDA wheels, several GB smaller).
+models-cpu = [
     "torch==2.5.1",
     "torchaudio==2.5.1",
     "demucs==4.0.1",
@@ -56,6 +80,8 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "types-PyYAML",
+    "httpx>=0.27",
+    "fakeredis>=2.23",
     "pre-commit>=3.7",
 ]
 
@@ -64,15 +90,27 @@ dev = [
 environments = ["sys_platform == 'win32'", "sys_platform == 'linux'"]
 # basic-pitch 0.4.0 requires TensorFlow on Python 3.11; we use its ONNX model instead.
 override-dependencies = ["tensorflow; sys_platform == 'never'"]
+conflicts = [[{ extra = "models" }, { extra = "models-cpu" }]]
 
 [tool.uv.sources]
-torch = [{ index = "pytorch-cu124" }]
-torchaudio = [{ index = "pytorch-cu124" }]
+torch = [
+    { index = "pytorch-cu124", extra = "models" },
+    { index = "pytorch-cpu", extra = "models-cpu" },
+]
+torchaudio = [
+    { index = "pytorch-cu124", extra = "models" },
+    { index = "pytorch-cpu", extra = "models-cpu" },
+]
 chord-recognition = { git = "https://codeberg.org/zopieux/chord_recognition", rev = "00825ad60b49bf48d57fcf17aece6c5d1585891e" }
 
 [[tool.uv.index]]
 name = "pytorch-cu124"
 url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [tool.hatch.build.targets.wheel]

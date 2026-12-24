@@ -1,5 +1,6 @@
 """Pydantic v2 models for every contract between the pipeline blocks."""
 
+from .api import ErrorInfo, ErrorResponse, Health, JobCreated, JobStatus, TabResponse
 from .common import SCHEMA_VERSION, STANDARD_TUNING, TAB_SCHEMA_VERSION
 from .leadsheet import (
     AudioInfo,
@@ -46,11 +47,16 @@ __all__ = [
     "BendOrnament",
     "ChordSpan",
     "DroneRegion",
+    "ErrorInfo",
+    "ErrorResponse",
     "EventCost",
     "Fitts",
     "GraceOrnament",
     "Grid",
     "HandProfile",
+    "Health",
+    "JobCreated",
+    "JobStatus",
     "Key",
     "LeadSheet",
     "Melody",
@@ -63,6 +69,7 @@ __all__ = [
     "TabEvent",
     "TabIR",
     "TabNote",
+    "TabResponse",
     "TabSummary",
     "Tonic",
     "VibratoOrnament",

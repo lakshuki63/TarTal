@@ -2,7 +2,7 @@
 
 Any song, including Indian film and classical music, turned into guitar tabs that fit **your** hand: hand span in millimetres, your guitar's scale length, and a level from 1 (beginner) to 5.
 
-> Status: stage 1 (setup).
+> Status: stage 9 (backend). The web app comes next.
 
 ## How it works
 
@@ -82,8 +82,8 @@ flowchart TB
 
     classDef done fill:#d4f4dd,stroke:#2e7d32,color:#000
     classDef todo fill:#eeeeee,stroke:#9e9e9e,color:#000
-    class L1,L2,L3,L4,L5,L6,A2,A3,A4,R1 done
-    class A0,A1,A5,R2,R3,API,Q,W,AG,STORE,WEB,CHAT,E1,E2 todo
+    class L1,L2,L3,L4,L5,L6,A0,A1,A2,A3,A4,R1,R2,API,Q,W,STORE,E1,E2 done
+    class A5,R3,AG,WEB,CHAT todo
 ```
 
 Legend: **green** boxes are built, **grey** boxes are planned. Uncoloured boxes are data artefacts or external.
@@ -108,6 +108,31 @@ docker run -d --name tartal-redis -p 6379:6379 --restart unless-stopped redis:7-
 ```
 
 The worker is [Huey](https://huey.readthedocs.io/) with a thread worker (`huey_consumer tartal.api.tasks.huey -k thread -w 1`), which runs the same on Windows and in the Linux deploy image. RQ is not used because it needs `fork()`. If Docker is unavailable, [Memurai](https://www.memurai.com/) is a Redis-compatible server for Windows. Deployment uses `docker compose up` (API, worker, Redis).
+
+## Backend
+
+Everything in containers, on the CPU. The first start downloads about 320 MB of model weights into a volume:
+
+```bash
+docker compose -f docker/compose.yaml up --build
+python scripts/api_smoke.py          # uploads the golden clip, waits, fetches the tab
+```
+
+With an NVIDIA GPU add `-f docker/compose.gpu.yaml`. For development on Windows, start the Redis container above and run in two terminals:
+
+```bash
+uv run --extra models uvicorn tartal.api.main:app --reload
+uv run --extra models huey_consumer tartal.api.tasks.huey -k thread -w 1
+```
+
+```bash
+curl -F file=@song.mp3 -F level=1 localhost:8000/api/jobs     # -> job_id, owner_token
+curl -H "Authorization: Bearer $TOKEN" localhost:8000/api/jobs/$JOB              # status, progress
+curl -H "Authorization: Bearer $TOKEN" "localhost:8000/api/jobs/$JOB/tab?level=3&span=90"
+curl -OJ -H "Authorization: Bearer $TOKEN" "localhost:8000/api/jobs/$JOB/export?fmt=midi"
+```
+
+Interactive docs are at `/docs`. Uploads are limited to 20 MB and 6 minutes. The uploaded file and its separated stems are deleted as soon as the analysis ends, whether it worked or not; only the analysis (notes, chords, beats) is kept. Settings are environment variables, listed in [`.env.example`](.env.example).
 
 ## Commands
 

@@ -6,6 +6,9 @@ well under its limit (smoke peak 619 MB). Stems are returned mono at 44.1 kHz.
 
 from __future__ import annotations
 
+import math
+from collections.abc import Callable
+
 import numpy as np
 
 from .gpu import resolve_device
@@ -16,9 +19,19 @@ SEGMENT_S = 7.8  # htdemucs maximum; lower it (e.g. 4) on a 4 GB GPU
 VERSION = f"{MODEL}@4.0.1-seg{SEGMENT_S}-shifts0"
 PROVENANCE = f"{MODEL}@4.0.1"
 SILENT_RMS = 0.01
+OVERLAP = 0.25
 
 
-def separate(stereo: np.ndarray, sr: int, device: str = "auto") -> dict[str, np.ndarray]:
+def separate(
+    stereo: np.ndarray,
+    sr: int,
+    device: str = "auto",
+    on_segment: Callable[[float], None] | None = None,
+) -> dict[str, np.ndarray]:
+    """``on_segment(fraction done)`` runs before every segment; raising in it stops the model.
+
+    demucs 4.0.1 has no progress callback, so this is a forward pre-hook on its sub-models.
+    """
     import soxr
     import torch
     from demucs.apply import apply_model
@@ -31,6 +44,19 @@ def separate(stereo: np.ndarray, sr: int, device: str = "auto") -> dict[str, np.
     wav = torch.from_numpy(np.ascontiguousarray(audio.T, dtype=np.float32))
     ref = wav.mean(0)
     mean, std = ref.mean(), ref.std() + 1e-8
+    if on_segment is not None:
+        subs = list(getattr(model, "models", [model]))
+        stride = int((1 - OVERLAP) * int(msr * SEGMENT_S))
+        total = len(subs) * max(1, math.ceil(wav.shape[-1] / stride))
+        done = 0
+
+        def hook(_module: object, _args: object) -> None:
+            nonlocal done
+            on_segment(min(1.0, done / total))
+            done += 1
+
+        for sub in subs:
+            sub.register_forward_pre_hook(hook)
     with torch.no_grad():
         out = apply_model(
             model,
@@ -39,7 +65,7 @@ def separate(stereo: np.ndarray, sr: int, device: str = "auto") -> dict[str, np.
             segment=SEGMENT_S,
             shifts=0,
             split=True,
-            overlap=0.25,
+            overlap=OVERLAP,
             progress=False,
         )[0]
     out = out * std + mean

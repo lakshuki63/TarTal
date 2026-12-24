@@ -1,0 +1,10 @@
+# Adds an NVIDIA GPU to the worker (local use; the CUDA image is several GB larger).
+services:
+  worker:
+    image: tartal-worker-gpu
+    build: { args: { EXTRA: models } }
+    environment: { TARTAL_DEVICE: cuda }
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]

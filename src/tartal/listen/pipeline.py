@@ -67,8 +67,11 @@ class ModelBackend:
         "bass": bass.VERSION,
     }
 
+    def __init__(self, on_segment: Callable[[float], None] | None = None) -> None:
+        self.on_segment = on_segment
+
     def separate(self, stereo: np.ndarray, sr: int, device: str) -> dict[str, np.ndarray]:
-        return separate.separate(stereo, sr, device)
+        return separate.separate(stereo, sr, device, self.on_segment)
 
     def beats(self, mono_22k: np.ndarray, device: str) -> dict[str, np.ndarray]:
         return beats.detect_beats(mono_22k, device)
@@ -156,8 +159,12 @@ def listen(
     if sam_beat < 0:
         raise ValueError(f"sam_beat must be >= 0, got {sam_beat}")
     path = Path(path)
-    be: Backend = backend if backend is not None else ModelBackend()
     progress = on_progress or (lambda stage, fraction: None)
+    be: Backend = (
+        backend
+        if backend is not None
+        else ModelBackend(lambda done: progress("separate", 0.05 + 0.3 * done))
+    )
     forced = set(STEPS) if "all" in set(force) else set(force)
     if unknown := forced - set(STEPS) - {"leadsheet"}:
         raise ValueError(f"unknown step(s) {sorted(unknown)}; choose from {STEPS} or 'all'")

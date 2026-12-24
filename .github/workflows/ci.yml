@@ -15,9 +15,34 @@ jobs:
           enable-cache: true
       - name: Install (core + dev only; no torch, no weights)
         run: uv sync --locked
+      - name: ffmpeg (upload checks)
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
       - name: Ruff
         run: uv run ruff check . && uv run ruff format --check .
       - name: Mypy
         run: uv run mypy
-      - name: Tests (CPU; gpu/slow skipped)
+      - name: Tests (CPU, Listen mocked; gpu/slow skipped)
         run: uv run pytest
+
+  docker:
+    if: github.event_name == 'push' # a pull request builds the same commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the API and worker images (CPU)
+        run: docker compose -f docker/compose.yaml build
+      - name: Licence guard inside the images
+        run: |
+          docker run --rm tartal-api python scripts/check_prod_licences.py
+          docker run --rm tartal-worker python scripts/check_prod_licences.py
+      - name: The worker image can import every model
+        run: >
+          docker run --rm tartal-worker python -c
+          "import tartal.api.tasks, demucs.apply, beat_this.inference, chord_recognition, basic_pitch.inference"
+      - name: API and Redis answer
+        run: |
+          docker compose -f docker/compose.yaml up -d --wait redis api
+          python3 scripts/api_smoke.py --no-listen
+      - name: Logs
+        if: failure()
+        run: docker compose -f docker/compose.yaml logs
