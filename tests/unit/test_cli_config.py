@@ -18,10 +18,10 @@ def test_version():
     assert __version__ in result.stdout
 
 
-def test_stub_commands_exit_nonzero(tmp_path):
+def test_bench_without_a_config_exits_2(tmp_path):
     result = runner.invoke(app, ["bench", str(tmp_path / "x.yaml")])
-    assert result.exit_code == 1
-    assert "stage 12" in result.stdout
+    assert result.exit_code == 2
+    assert "FileNotFoundError" in result.stdout
 
 
 GOLDEN_LS = Path(__file__).parents[1] / "golden" / "golden.leadsheet.json"

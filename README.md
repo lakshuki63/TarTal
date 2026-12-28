@@ -122,7 +122,8 @@ The worker is [Huey](https://huey.readthedocs.io/) with a thread worker (`huey_c
 | `uv run tartal render tab.json [--alphatex tab.alphatex] [--html tab.html]` | tab → alphaTex (alphaTab 1.9.0) and/or a self-contained viewer page with playback (opens in any browser; needs internet for the alphaTab CDN) |
 | `uv run python scripts/arrange_timings.py` | arranges the cached lead sheets at levels 1/3/5 → `results/04-arranger-v1/timings.md`, viewer pages in `data/results/04-arranger-v1/` |
 | `node scripts/check_alphatex.mjs <alphaTab.mjs> file.alphatex` | parses alphaTex with alphaTab's own importer and reports errors (instructions at the top of the script) |
-| `tartal --version` | CLI; `eval`, `bench` arrive in later stages |
+| `uv run tartal eval <tabs_dir> --out metrics.csv` | the evaluation metrics for a folder of `<song>.level<N>.tab.json` files |
+| `uv run tartal bench configs/benchmark.yaml` | the benchmark: 4 systems × levels × hand spans on every manifest song, plus ablations → `results/12-benchmark/`, `paper/tables/`, `paper/figures/` (lead sheets are made once, then reused; songs not listened to yet need `--extra models`) |
 
 Test songs go in `data/songs/` (gitignored) with `data/songs/manifest.csv`:
 
