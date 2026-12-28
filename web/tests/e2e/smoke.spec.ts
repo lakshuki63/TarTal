@@ -41,9 +41,7 @@ test("upload, follow the progress, play, change level and hand, download", async
 
   // The capo found for the first tab is kept, so a new level is quick.
   const started = Date.now();
-  const five = await nextTab(page, () =>
-    page.getByRole("radio", { name: /Level 5/ }).check({ force: true }),
-  );
+  const five = await nextTab(page, () => page.getByRole("radio", { name: /Level 5/ }).check());
   expect(Date.now() - started).toBeLessThan(2000);
   expect(five.url).toMatch(/level=5.*capo=\d/);
 
@@ -89,7 +87,7 @@ test("files that are not songs are refused with a reason", async ({ page }) => {
 test("the measured span is used for the tab", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Measure my hand" }).click();
-  await page.getByRole("radio", { name: /Frets 1 and 5/ }).check({ force: true });
+  await page.getByRole("radio", { name: /Frets 1 and 5/ }).check();
   await page.getByRole("button", { name: "Use 126 mm" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("output")).toHaveText("126 mm");

@@ -146,12 +146,12 @@ export function Calibrate() {
           {STRETCHES.map((frets, i) => (
             <label
               key={frets.join()}
-              className="cursor-pointer rounded-md border border-line bg-sheet p-3 hover:border-ink has-checked:border-pine has-checked:bg-pine-soft has-focus-visible:outline-3 has-focus-visible:outline-pine"
+              className="relative cursor-pointer rounded-md border border-line bg-sheet p-3 hover:border-ink has-checked:border-pine has-checked:bg-pine-soft has-focus-visible:outline-3 has-focus-visible:outline-pine"
             >
               <input
                 type="radio"
                 name="stretch"
-                className="sr-only"
+                className="absolute inset-0 size-full cursor-pointer opacity-0"
                 checked={picked === i}
                 onChange={() => setPicked(i)}
               />

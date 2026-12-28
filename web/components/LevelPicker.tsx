@@ -39,10 +39,10 @@ export function LevelPicker({
               value={n}
               checked={level === Number(n)}
               onChange={() => onChange(Number(n))}
-              className="peer sr-only"
+              className="peer absolute inset-0 size-full cursor-pointer opacity-0"
               aria-label={`Level ${n}: ${label}`}
             />
-            <span className="flex size-11 items-center justify-center rounded-full border-2 border-transparent bg-rosewood text-lg font-semibold text-white peer-checked:bg-brass peer-checked:text-ink peer-focus-visible:border-white">
+            <span className="pointer-events-none flex size-11 items-center justify-center rounded-full border-2 border-transparent bg-rosewood text-lg font-semibold text-white peer-checked:bg-brass peer-checked:text-ink peer-focus-visible:border-white">
               {n}
             </span>
           </label>
