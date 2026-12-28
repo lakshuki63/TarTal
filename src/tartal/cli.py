@@ -38,11 +38,6 @@ def main(
     """TarTal command line."""
 
 
-def _not_yet(stage: str) -> None:
-    console.print(f"[yellow]Not built yet: arrives in {stage}.[/yellow]")
-    raise typer.Exit(code=1)
-
-
 @app.command()
 def listen(
     audio: Path,
@@ -307,9 +302,52 @@ def eval_(
 
 
 @app.command()
-def bench(config: Path) -> None:
-    """Run the benchmark from a YAML config."""
-    _not_yet("stage 12 (benchmark)")
+def bench(
+    config: Path,
+    songs: Annotated[
+        str | None, typer.Option(help="trial run on these song ids, e.g. S01,S02 (needs --out)")
+    ] = None,
+    workers: Annotated[
+        int | None, typer.Option(min=1, help="processes (default: CPU count - 1, at most 6)")
+    ] = None,
+    relisten: Annotated[
+        bool, typer.Option("--relisten", help="rebuild the frozen lead sheets from the songs")
+    ] = False,
+    out: Annotated[
+        Path | None, typer.Option(help="write results/ and paper/ under this folder instead")
+    ] = None,
+) -> None:
+    """Run the benchmark from a YAML config: tables, tests and figures.
+
+    Songs come from data/songs/manifest.csv; lead sheets are reused once made."""
+    import os
+
+    import yaml
+    from pydantic import ValidationError
+
+    from tartal.eval.benchmark import load_bench_config, run_benchmark
+    from tartal.paths import REPO_ROOT
+
+    if songs and out is None:
+        console.print("[red]--songs needs --out: a trial must not replace the full results[/red]")
+        raise typer.Exit(code=2)
+    root = out or REPO_ROOT
+    try:
+        cfg = load_bench_config(config)
+        result = run_benchmark(
+            cfg,
+            only=songs.split(",") if songs else None,
+            workers=workers or min(6, max(1, (os.cpu_count() or 2) - 1)),
+            relisten=relisten,
+            out_root=root,
+            log=lambda text: console.print(text, markup=False),
+        )
+    except (OSError, ValueError, ValidationError, yaml.YAMLError) as e:
+        console.print(f"[red]{type(e).__name__}: {e}[/red]")
+        raise typer.Exit(code=2) from e
+    n = len({r["song"] for r in result.rows})
+    console.print(f"{n} songs, {len(result.rows)} rows, {len(result.excluded)} songs left out")
+    console.print(str(root / "results" / cfg.name))
 
 
 if __name__ == "__main__":

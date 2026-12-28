@@ -1,0 +1,26 @@
+# Benchmark (stage 12): `uv run tartal bench configs/benchmark.yaml`
+# Fixed before the run. Change it only with a reason written in results/<name>/summary.md.
+name: 12-benchmark
+
+# Songs come from data/songs/manifest.csv (columns id, category, source; category indian | western).
+# dev_songs were used to tune levels.yaml / indian.yaml or to check the arranger; every other
+# manifest song counts as a test song and is also reported on its own.
+dev_songs: [S01, S02, S03, S04, S05, S06, S07, S08, S09, S10]
+exclude: {}          # id: reason
+
+levels: [1, 3, 5]
+systems: [full, nohand, chords, naive]
+scale_length_mm: 648.0
+
+# Player spans (mm) of the main comparison: small / average / large hand (01-interfaces §2).
+spans: [80.0, 100.0, 120.0]
+# Extra very small hands. Added after stage 8 showed almost no mm-vs-frets effect at 80-100 mm on
+# dev songs, so this is exploratory: always reported apart from the main comparison.
+small_spans: [60.0, 70.0]
+
+# Ablations of the full system, at this one span. mm vs frets is the system `nohand`.
+ablation_span: 100.0
+ablations: [capo, indian]   # capo: search vs capo 0 · indian: handling on vs off, Indian songs only
+
+# Musical example: tab bars of the golden clip (self-recorded, not a copyrighted song).
+example_bars: [4, 8]
