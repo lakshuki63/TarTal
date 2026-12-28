@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { tabQuery, toApiError } from "@/lib/api";
+import { changes, historyOf, partNotes, withoutPartLevels } from "@/lib/chat";
 import { playerNotes, STAGES, stageIndex } from "@/lib/copy";
 import { DEFAULT_PROFILE, parseProfile } from "@/lib/profile";
 import { parseSongs } from "@/lib/recent";
@@ -58,7 +59,41 @@ test("warnings become plain sentences, once each", () => {
 });
 
 test("tab query uses the backend's names", () => {
-  expect(tabQuery({ level: 3, span: 90, scale: 648, capo: "auto" })).toBe(
-    "level=3&span=90&scale=648&capo=auto",
+  const p = { level: 3, span: 90, scale: 648, capo: "auto" as const, texture: "auto", parts: {} };
+  expect(tabQuery(p)).toBe("level=3&span=90&scale=648&capo=auto");
+  const parts = { P3: { level: 2, texture: null }, P4: { level: null, texture: "melody" } };
+  expect(new URLSearchParams(tabQuery({ ...p, texture: "arpeggio", parts })).get("parts")).toBe(
+    "P3:2:,P4::melody",
   );
+});
+
+test("chat changes in words", () => {
+  const before = { level: 3, span: 90, scale: 648, capo: 2, texture: "auto", parts: {} };
+  const parts = { P3: { level: 2, texture: "melody" }, P4: { level: 1, texture: null } };
+  const after = { ...before, capo: 0, parts };
+  expect(changes({ before, after })).toEqual([
+    "No capo",
+    "Part 3: level 2, tune only",
+    "Part 4: level 1",
+  ]);
+  expect(changes({ before: after, after: before })).toEqual([
+    "Capo 2",
+    "Part 3: like the rest",
+    "Part 4: like the rest",
+  ]);
+  expect(partNotes(before)).toEqual([]);
+  expect(withoutPartLevels(parts)).toEqual({ P3: { level: null, texture: "melody" } });
+});
+
+test("only answered messages are sent along, the last six", () => {
+  const messages = Array.from({ length: 9 }, (_, id) => ({ id, said: `q${id}`, reply: `a${id}` }));
+  const all = [...messages, { id: 9, said: "x", reply: "no answer", failed: true }];
+  expect(historyOf([...all, { id: 10, said: "now" }]).map((h) => h.message)).toEqual([
+    "q3",
+    "q4",
+    "q5",
+    "q6",
+    "q7",
+    "q8",
+  ]);
 });

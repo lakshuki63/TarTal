@@ -1,5 +1,6 @@
 {
   "ok": true,
   "version": "0.1.0",
-  "models_loaded": true
+  "models_loaded": true,
+  "chat": true
 }

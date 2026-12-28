@@ -2,7 +2,7 @@
 
 Any song, including Indian film and classical music, turned into guitar tabs that fit **your** hand: hand span in millimetres, your guitar's scale length, and a level from 1 (beginner) to 5.
 
-> Status: stage 10 (web app). The chat agent and the public demo come next.
+> Status: stage 11a (chat agent). The public demo comes next.
 
 ## How it works
 
@@ -82,8 +82,8 @@ flowchart TB
 
     classDef done fill:#d4f4dd,stroke:#2e7d32,color:#000
     classDef todo fill:#eeeeee,stroke:#9e9e9e,color:#000
-    class L1,L2,L3,L4,L5,L6,A0,A1,A2,A3,A4,R1,R2,API,Q,W,STORE,E1,E2,WEB,VIEW done
-    class A5,R3,AG,CHAT todo
+    class L1,L2,L3,L4,L5,L6,A0,A1,A2,A3,A4,R1,R2,API,Q,W,STORE,E1,E2,WEB,VIEW,AG,CHAT done
+    class A5,R3 todo
 ```
 
 Legend: **green** boxes are built, **grey** boxes are planned. Uncoloured boxes are data artefacts or external.
@@ -145,6 +145,19 @@ pnpm dev              # http://localhost:3000, with the backend on port 8000
 ```
 
 To work on the web app without models, a GPU or Redis, start the backend with a stand-in song instead: `uv run python scripts/demo_backend.py`. Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm e2e` (builds the app and drives it in a browser). `TARTAL_API_URL` sets another backend address; it is read when the app is built.
+
+## Chat agent
+
+A box on the song page takes requests such as "make part 3 easier", "I don't have a capo", "why is bar 12 hard?" or "plan a week of practice". A language model picks the settings, the arranger writes the tab, and the model says what changed. It never writes notes: a reply that contains tab is dropped. Every change can be undone.
+
+The chat is off, and its box hidden, until a model is set up in `.env`:
+
+| Model | Settings |
+|---|---|
+| Claude (default `claude-opus-5-5`) | `ANTHROPIC_API_KEY`; optional `TARTAL_LLM_MODEL=claude-haiku-5-5` for a lower cost |
+| Local, free, through [Ollama](https://ollama.com/) | `TARTAL_LLM=ollama`, `TARTAL_LLM_MODEL=qwen3:4b`; waits while a song is being analysed, because both need the GPU |
+
+The model gets the player's message, up to six earlier ones, the settings and a list of the song's parts. It never gets audio, the file name or the tab. `uv run python scripts/agent_eval.py` tests the configured model with 20 messages and writes `results/11a-agent/agent-eval.md`.
 
 ## Commands
 

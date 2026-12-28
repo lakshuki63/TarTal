@@ -1,0 +1,22 @@
+{
+  "message": "make part 3 easier",
+  "current_params": {
+    "level": 3,
+    "span": 100.0,
+    "scale": 645.0,
+    "capo": 2,
+    "texture": "auto",
+    "parts": {
+      "P4": {
+        "level": 2,
+        "texture": null
+      }
+    }
+  },
+  "history": [
+    {
+      "message": "make part 4 easier",
+      "reply": "Part 4 (bars 25 to 32) is now level 2."
+    }
+  ]
+}

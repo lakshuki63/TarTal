@@ -32,6 +32,9 @@ dependencies = [
     "huey>=2.5",
     "redis>=5",
     "structlog>=24",
+    # Chat agent (stage 11): hosted model through the Anthropic SDK, local model (Ollama) over HTTP.
+    "anthropic>=1,<2",
+    "httpx2>=2",
 ]
 
 [project.optional-dependencies]

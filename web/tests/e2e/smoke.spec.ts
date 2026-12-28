@@ -70,6 +70,36 @@ test("a reload keeps the song, and another browser cannot open it", async ({ pag
   await expect(stranger.getByRole("alert").first()).toContainText("You do not have access");
 });
 
+test("ask for a change, see it, undo it", async ({ page }) => {
+  await openTab(page);
+  await page.getByRole("radio", { name: /Level 4/ }).check();
+  const chat = page.getByRole("region", { name: "Ask for a change" });
+  const box = chat.getByLabel("Your message");
+
+  const ask = async (text: string) => {
+    await box.fill(text);
+    const answer = page.waitForResponse((r) => r.url().endsWith("/chat"));
+    await chat.getByRole("button", { name: "Send" }).click(); // enabled once the tab is there
+    return (await (await answer).json()) as { alphatex: string | null };
+  };
+  const easier = await ask("make part 2 easier");
+  expect(easier.alphatex).toContain("\\section");
+  await expect(chat.getByText("Part 2: level 3")).toBeVisible();
+  const settings = page.getByRole("group", { name: "Settings" });
+  await expect(settings.getByText("Part 2: level 3")).toBeVisible();
+  // The answer's own tab is shown and its settings are what a download gets.
+  await expect(page.getByRole("link", { name: "alphaTex" })).toHaveAttribute("href", /parts=P2/);
+
+  const back = await nextTab(page, () => chat.getByRole("button", { name: "Undo" }).click());
+  expect(back.url).not.toContain("parts=");
+  expect(back.tex).not.toBe(easier.alphatex);
+  await expect(settings.getByText("Part 2: level 3")).toBeHidden();
+
+  expect((await ask("why is bar 3 hard?")).alphatex).toBeNull();
+  await expect(chat.getByText("Bar 3, part 1, level 4")).toBeVisible();
+  await expect(chat.getByRole("button", { name: "Undo" })).toBeHidden();
+});
+
 test("files that are not songs are refused with a reason", async ({ page }) => {
   await page.goto("/");
   const input = page.locator("input[type=file]");

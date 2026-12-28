@@ -155,11 +155,18 @@ class JobStore:
     def worker_ready(self) -> bool:
         return bool(self.redis.get(WORKER_KEY) == "1")
 
-    # uploads per IP ---------------------------------------------------------------------------
+    # uploads per IP, chat messages per job ----------------------------------------------------
 
     def allow_upload(self, ip: str, limit: int, period_s: int) -> bool:
-        """Fixed window counter. The IP itself is not stored."""
-        key = f"tartal:rate:{_hash(ip)[:24]}:{int(time.time() // period_s)}"
+        """The IP itself is not stored."""
+        return self._allow(f"tartal:rate:{_hash(ip)[:24]}", limit, period_s)
+
+    def allow_chat(self, job_id: str, limit: int, period_s: int) -> bool:
+        return self._allow(f"tartal:chat:{job_id}", limit, period_s)
+
+    def _allow(self, prefix: str, limit: int, period_s: int) -> bool:
+        """Fixed window counter."""
+        key = f"{prefix}:{int(time.time() // period_s)}"
         with self.redis.pipeline() as p:
             p.incr(key)
             p.expire(key, period_s)

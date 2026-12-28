@@ -1,15 +1,18 @@
 """The real API on port 8000 without models, GPU, Redis or a worker, for work on the web app.
 
-    uv run python scripts/demo_backend.py [--minutes 0.8] [--seconds 6] [--port 8000]
+    uv run python scripts/demo_backend.py [--minutes 0.8] [--seconds 6] [--port 8000] [--real-chat]
 
 Uploads, limits, tokens, arranging and exports are the real code; only Listen is replaced: whatever
 is uploaded, after ``--seconds`` of progress the "song" is Ode to Joy (public domain) with chords
-and bass. State is in memory and a temporary folder. Used by the web app's Playwright test.
+and bass. The chat is a stand-in too: it knows a few phrases ("make part 2 easier", "no capo", "why
+is bar 3 hard", "plan") and costs nothing; ``--real-chat`` uses the model from ``.env``. State is in
+memory and a temporary folder. Used by the web app's Playwright test.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -19,9 +22,10 @@ from typing import Any
 import fakeredis
 import uvicorn
 
+from tartal.agent.llm import Reply, ToolCall, ToolResult
 from tartal.api import tasks
 from tartal.api.jobs import JobStore
-from tartal.api.main import create_app
+from tartal.api.main import create_app, make_llm
 from tartal.api.settings import Settings
 from tartal.api.storage import Storage
 from tartal.arrange.synthetic import tile_leadsheet
@@ -94,11 +98,36 @@ def fake_listen(minutes: float, seconds: float) -> Any:
     return listen
 
 
+class DemoLLM:
+    """Keywords instead of a model. Real tools, real results."""
+
+    async def complete(self, system: str, turns: Any, tools: Any, may_call: bool) -> Reply:
+        if isinstance(turns[-1], ToolResult):
+            return Reply(turns[-1].content)
+        context, said = turns[-1].parts
+        said = said.lower()
+        now = int(re.search(r"level (\d)", context)[1])  # type: ignore[index]
+        part = re.search(r"part (\d+)", said)
+        change = {"sections": [f"P{part[1]}"] if part else None}
+        if "easier" in said or "harder" in said:
+            change["level"] = now + (1 if "harder" in said else -1)
+        elif "capo" in said:
+            change["capo"] = 0
+        elif bar := re.search(r"bar (\d+)", said):
+            return Reply(call=ToolCall("1", "explain_shape", {"bar": int(bar[1])}))
+        elif "plan" in said:
+            return Reply(call=ToolCall("1", "practice_plan", {"days": 7}))
+        else:
+            return Reply("This is the demo assistant. Try: make part 2 easier.")
+        return Reply(call=ToolCall("1", "regenerate", change))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--minutes", type=float, default=0.8, help="length of the demo song")
     ap.add_argument("--seconds", type=float, default=6, help="how long the fake analysis takes")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--real-chat", action="store_true", help="use the model set up in .env")
     args = ap.parse_args()
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -109,7 +138,10 @@ def main() -> None:
         tasks.listen = fake_listen(args.minutes, args.seconds)  # type: ignore[attr-defined]
         worker = ThreadPoolExecutor(max_workers=1)  # one song at a time, like the real worker
         app = create_app(
-            settings, store, lambda job: worker.submit(tasks.run_job, job, store, storage, settings)
+            settings,
+            store,
+            lambda job: worker.submit(tasks.run_job, job, store, storage, settings),
+            make_llm(Settings()) if args.real_chat else DemoLLM(),
         )
         uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
 

@@ -22,6 +22,10 @@ services:
     environment:
       <<: *env
       TARTAL_RATE_LIMIT: ${TARTAL_RATE_LIMIT:-5/hour}
+      # Chat agent: set ANTHROPIC_API_KEY to turn it on. Only the player's words and settings are sent.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      TARTAL_LLM_MODEL: ${TARTAL_LLM_MODEL:-}
+      TARTAL_CHAT_RATE_LIMIT: ${TARTAL_CHAT_RATE_LIMIT:-20/hour}
       TARTAL_CORS_ORIGIN: ${TARTAL_CORS_ORIGIN:-http://localhost:3000}
       TARTAL_COOKIE_SECURE: ${TARTAL_COOKIE_SECURE:-false}
       # Uploads arrive through the web container; without this they would share one rate limit.
