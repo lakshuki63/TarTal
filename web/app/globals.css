@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --color-paper: #eef1ef;
+  --color-sheet: #ffffff;
+  --color-ink: #14211c;
+  --color-muted: #52615a;
+  --color-line: #c9d2cd;
+  --color-pine: #0b5d47;
+  --color-pine-dark: #084636;
+  --color-pine-soft: #dcebe5;
+  --color-rosewood: #3a251e;
+  --color-brass: #d8ab4e;
+  --color-alert: #96281b;
+  --color-alert-soft: #fbeae7;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-pine);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-sheet px-4 font-medium text-ink hover:border-ink disabled:cursor-default disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-pine bg-pine text-white hover:border-pine-dark hover:bg-pine-dark;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-md border border-line bg-sheet px-3 text-ink;
+  }
+  .link {
+    @apply font-medium text-pine underline underline-offset-2 hover:text-pine-dark;
+  }
+}
+
+input[type="range"],
+input[type="checkbox"] {
+  accent-color: var(--color-pine);
+}
+
+/* alphaTab draws these over the music */
+.at-cursor-bar {
+  background: rgb(11 93 71 / 0.08);
+}
+.at-cursor-beat {
+  width: 3px;
+  background: rgb(11 93 71 / 0.8);
+}
+.at-selection div {
+  background: rgb(216 171 78 / 0.28);
+}
+.at-highlight * {
+  fill: var(--color-pine);
+  stroke: var(--color-pine);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

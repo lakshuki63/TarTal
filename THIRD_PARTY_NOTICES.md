@@ -162,10 +162,23 @@ Every Python package that `uv.lock` can put into the API or worker image, includ
 | Bravura music font (ships with alphaTab) | as in alphaTab 1.9.0 | `dist/font/` of the alphaTab package | SIL OFL 1.1 | Yes | Loaded from the same CDN. |
 | SONiVOX soundfont `sonivox.sf2` (ships with alphaTab) | as in alphaTab 1.9.0 | `dist/soundfont/` of the alphaTab package | Apache-2.0 (Sonic Network Inc., per the package's `dist/soundfont/LICENSE`) | Yes, with this notice | Playback only; loaded from the CDN. |
 
+## Web app (`web/`, stage 10)
+
+Direct dependencies that ship in the web image or run in the browser. Exact versions are in `web/pnpm-lock.yaml`; `pnpm licenses list --prod` lists the indirect ones (all permissive except sharp's libvips, below).
+
+| Component | Licence | Prod | Notes |
+|---|---|---|---|
+| Next.js, React, React DOM | MIT | Yes |  |
+| `@coderline/alphatab` 1.9.0 | MPL-2.0 | Yes | The same unmodified files as above, served from `public/alphatab/` instead of the CDN, with the Bravura font (OFL 1.1) and the SONiVOX soundfont (Apache-2.0) and their licence files. |
+| Figtree font (`@fontsource-variable/figtree`) | SIL OFL 1.1 | Yes | Served from our own site. |
+| sharp and libvips (`@img/sharp-*`) | Apache-2.0; libvips LGPL-3.0-or-later | Yes, unmodified | An optional part of Next.js, dynamically loaded. Not used: image optimisation is switched off. |
+| caniuse-lite | CC-BY-4.0 | Build only | Browser data from caniuse.com. |
+| Tailwind CSS, TypeScript, ESLint, Prettier, Vitest, Playwright | MIT / Apache-2.0 | No (build and tests) |  |
+
 ## Never used in this project
 
 madmom (its pretrained models are CC BY-NC-SA), MuScriptor weights (CC BY-NC) and Saraga data (CC BY-NC-SA) are **not** dependencies. `tests/unit/test_licence_guard.py` fails if madmom or MuScriptor can be imported or appear in `pyproject.toml` / `uv.lock`, or if Saraga/DadaGP files appear outside `data/`.
 
 ## Planned (added when their stage lands)
 
-alphaTab in the Next.js app (stage 10; same version, assets served from `web/public/alphatab/`), FluidSynth + soundfont (stage 12, research only), DadaGP-trained tab LM (stage 7b, research only until the commercial-use question is answered; `TARTAL_USE_LM=false` in production), hosted LLM (stage 11, provider terms).
+FluidSynth + soundfont (stage 12, research only), DadaGP-trained tab LM (stage 7b, research only until the commercial-use question is answered; `TARTAL_USE_LM=false` in production), hosted LLM (stage 11, provider terms).
