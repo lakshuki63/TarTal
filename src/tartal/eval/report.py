@@ -232,7 +232,8 @@ def _tex_value(row: Row, metric: str) -> str:
     mean, std = row[metric], row[f"{metric}_std"]
     if math.isnan(mean):
         return "--"
-    digits = 1 if metric == "fast_per_min" else 2
+    # reach differs between the arranger variants only in the third decimal
+    digits = 1 if metric == "fast_per_min" else 3 if metric.startswith("reach") else 2
     text = f"{mean:.{digits}f}"
     return f"${text}$" if math.isnan(std) else f"${text} \\pm {std:.{digits}f}$"
 
