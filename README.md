@@ -2,7 +2,7 @@
 
 Any song, including Indian film and classical music, turned into guitar tabs that fit **your** hand: hand span in millimetres, your guitar's scale length, and a level from 1 (beginner) to 5.
 
-> Status: stage 9 (backend). The web app comes next.
+> Status: stage 10 (web app). The chat agent and the public demo come next.
 
 ## How it works
 
@@ -82,8 +82,8 @@ flowchart TB
 
     classDef done fill:#d4f4dd,stroke:#2e7d32,color:#000
     classDef todo fill:#eeeeee,stroke:#9e9e9e,color:#000
-    class L1,L2,L3,L4,L5,L6,A0,A1,A2,A3,A4,R1,R2,API,Q,W,STORE,E1,E2 done
-    class A5,R3,AG,WEB,CHAT todo
+    class L1,L2,L3,L4,L5,L6,A0,A1,A2,A3,A4,R1,R2,API,Q,W,STORE,E1,E2,WEB,VIEW done
+    class A5,R3,AG,CHAT todo
 ```
 
 Legend: **green** boxes are built, **grey** boxes are planned. Uncoloured boxes are data artefacts or external.
@@ -114,7 +114,7 @@ The worker is [Huey](https://huey.readthedocs.io/) with a thread worker (`huey_c
 Everything in containers, on the CPU. The first start downloads about 320 MB of model weights into a volume:
 
 ```bash
-docker compose -f docker/compose.yaml up --build
+docker compose -f docker/compose.yaml up --build     # then open http://localhost:3000
 python scripts/api_smoke.py          # uploads the golden clip, waits, fetches the tab
 ```
 
@@ -133,6 +133,18 @@ curl -OJ -H "Authorization: Bearer $TOKEN" "localhost:8000/api/jobs/$JOB/export?
 ```
 
 Interactive docs are at `/docs`. Uploads are limited to 20 MB and 6 minutes. The uploaded file and its separated stems are deleted as soon as the analysis ends, whether it worked or not; only the analysis (notes, chords, beats) is kept. Settings are environment variables, listed in [`.env.example`](.env.example).
+
+## Web app
+
+Next.js in [`web/`](web/): upload with progress, the tab with playback, level, hand span, guitar and capo, and a page that measures your hand. The browser only talks to the web app, which passes `/api` on to the backend. Needs Node 22 and [pnpm](https://pnpm.io/) 10.
+
+```bash
+cd web
+pnpm install          # also copies alphaTab's player, font and sounds into public/alphatab
+pnpm dev              # http://localhost:3000, with the backend on port 8000
+```
+
+To work on the web app without models, a GPU or Redis, start the backend with a stand-in song instead: `uv run python scripts/demo_backend.py`. Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm e2e` (builds the app and drives it in a browser). `TARTAL_API_URL` sets another backend address; it is read when the app is built.
 
 ## Commands
 

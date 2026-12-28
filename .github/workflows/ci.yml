@@ -24,12 +24,39 @@ jobs:
       - name: Tests (CPU, Listen mocked; gpu/slow skipped)
         run: uv run pytest
 
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Backend for the browser test (no models)
+        run: uv sync --locked && sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+        working-directory: .
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Upload to tab in a browser, desktop and phone
+        run: pnpm e2e
+
   docker:
     if: github.event_name == 'push' # a pull request builds the same commit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build the API and worker images (CPU)
+      - name: Build the API, worker and web images (CPU)
         run: docker compose -f docker/compose.yaml build
       - name: Licence guard inside the images
         run: |
@@ -39,10 +66,11 @@ jobs:
         run: >
           docker run --rm tartal-worker python -c
           "import tartal.api.tasks, demucs.apply, beat_this.inference, chord_recognition, basic_pitch.inference"
-      - name: API and Redis answer
+      - name: API and Redis answer, directly and through the web app
         run: |
-          docker compose -f docker/compose.yaml up -d --wait redis api
+          docker compose -f docker/compose.yaml up -d --wait redis api web
           python3 scripts/api_smoke.py --no-listen
+          python3 scripts/api_smoke.py --no-listen --url http://localhost:3000
       - name: Logs
         if: failure()
         run: docker compose -f docker/compose.yaml logs

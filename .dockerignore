@@ -10,4 +10,10 @@
 !README.md
 !LICENSE
 !THIRD_PARTY_NOTICES.md
+!web
+web/node_modules
+web/.next
+web/public/alphatab
+web/test-results
+web/tests
 **/__pycache__
