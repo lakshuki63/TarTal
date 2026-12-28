@@ -1,0 +1,154 @@
+{
+  "reply": "Part 3 (bars 17 to 24) is now level 2, with no barre chords.",
+  "new_params": {
+    "level": 3,
+    "span": 100.0,
+    "scale": 645.0,
+    "capo": 2,
+    "texture": "auto",
+    "parts": {
+      "P3": {
+        "level": 2,
+        "texture": null
+      },
+      "P4": {
+        "level": 2,
+        "texture": null
+      }
+    }
+  },
+  "tab": {
+    "schema_version": "1.2",
+    "leadsheet_sha": "9f2c0000000000000000000000000000000000000000000000000000000000ab",
+    "profile": {
+      "max_span_mm": 100.0,
+      "scale_length_mm": 648.0,
+      "level": 1,
+      "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        40
+      ],
+      "left_handed": false,
+      "fitts": {
+        "a": 0.1,
+        "b": 0.12
+      }
+    },
+    "level": 1,
+    "capo": 2,
+    "tuning": [
+      64,
+      59,
+      55,
+      50,
+      45,
+      40
+    ],
+    "tempo_bpm": 92.1,
+    "start_s": 0.512,
+    "time_sig": [
+      4,
+      4
+    ],
+    "subdiv": 4,
+    "bars": [
+      {
+        "index": 0,
+        "section": "P1",
+        "tempo_bpm": 91.4,
+        "beat_tempos": [
+          90.2,
+          91.8,
+          92.0,
+          91.6
+        ],
+        "events": [
+          {
+            "slot": 0,
+            "dur_slots": 4,
+            "notes": [
+              {
+                "string": 2,
+                "fret": 3,
+                "role": "melody",
+                "midi": 64,
+                "technique": "grace:5"
+              },
+              {
+                "string": 5,
+                "fret": 0,
+                "role": "drone",
+                "midi": 47,
+                "technique": null
+              }
+            ],
+            "shape": {
+              "id": "melody+open_bass",
+              "barre": null,
+              "fingers": 1,
+              "span_mm": 0.0,
+              "position_fret": 3
+            },
+            "cost": {
+              "phys": 0.12,
+              "music": 0.0,
+              "move": 0.05,
+              "lm": null
+            }
+          },
+          {
+            "slot": 4,
+            "dur_slots": 4,
+            "notes": [
+              {
+                "string": 2,
+                "fret": 5,
+                "role": "melody",
+                "midi": 66,
+                "technique": "slide_to"
+              }
+            ],
+            "shape": {
+              "id": "melody",
+              "barre": null,
+              "fingers": 1,
+              "span_mm": 0.0,
+              "position_fret": 5
+            },
+            "cost": {
+              "phys": 0.1,
+              "music": 0.0,
+              "move": 0.2,
+              "lm": -1.5
+            }
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "total_cost": 123.4,
+      "max_span_mm": 88.2,
+      "fast_moves": 3,
+      "melody_coverage": 0.91,
+      "chord_coverage": 0.62,
+      "difficulty": 1.8,
+      "capo_costs": {
+        "0": 130.2,
+        "1": 127.9,
+        "2": 123.4,
+        "3": 125.0,
+        "4": 126.1,
+        "5": 128.7,
+        "6": 131.0,
+        "7": 133.5
+      },
+      "capo_auto": true
+    },
+    "warnings": []
+  },
+  "alphatex": "\\title \"\""
+}

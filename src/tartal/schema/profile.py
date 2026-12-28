@@ -45,20 +45,31 @@ TEXTURE_ALIASES: dict[str, str] = {
 Tala = Literal["dadra", "rupak", "keherwa", "teentaal"]
 
 
+def _texture_name(v: object) -> object:
+    return TEXTURE_ALIASES.get(v, v) if isinstance(v, str) else v
+
+
+class SectionOverride(Model):
+    """Settings of one section where they differ from the rest of the song (null = the same)."""
+
+    level: Level | None = None
+    texture: Texture | None = None
+
+    _old_names = field_validator("texture", mode="before")(_texture_name)
+
+
 class ArrangeOptions(Model):
     capo: Literal["auto"] | Capo = "auto"
     texture: Texture = "auto"
-    sections: list[str] | None = None
+    sections: list[str] | None = None  # arrange only these, leave the other bars empty
+    overrides: dict[str, SectionOverride] = Field(default_factory=dict)  # by section id
     indian_mode: Literal["auto", "on", "off"] = "auto"
     tala: Tala | None = None
     use_lm: bool = True
     k_best: int = Field(default=20, ge=1)
     seed: int = 0
 
-    @field_validator("texture", mode="before")
-    @classmethod
-    def _old_texture_names(cls, v: object) -> object:
-        return TEXTURE_ALIASES.get(v, v) if isinstance(v, str) else v
+    _old_names = field_validator("texture", mode="before")(_texture_name)
 
 
 class ArrangeRequest(Model):

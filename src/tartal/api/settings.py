@@ -7,12 +7,19 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from tartal.paths import data_dir
 
 _PERIODS = {"minute": 60, "hour": 3600, "day": 86400}
+
+
+def _parse_rate(v: str) -> tuple[int, int] | None:
+    if v == "off":
+        return None
+    n, period = v.split("/")
+    return int(n), _PERIODS[period]
 
 
 class Settings(BaseSettings):
@@ -36,23 +43,33 @@ class Settings(BaseSettings):
     device: Literal["auto", "cpu", "cuda"] = "auto"
     delete_audio: bool = True
     rate_limit: str = "5/hour"  # uploads per IP; "off" disables it
+    # Chat agent (stage 11). auto = Claude if ANTHROPIC_API_KEY is set, otherwise no chat.
+    llm: Literal["auto", "claude", "ollama", "off"] = "auto"
+    llm_model: str = ""  # empty = the provider's default below
+    ollama_url: str = "http://localhost:11434"
+    anthropic_api_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("ANTHROPIC_API_KEY", "anthropic_api_key")
+    )
+    chat_rate_limit: str = "20/hour"  # messages per song; "off" disables it
     cors_origin: str = "http://localhost:3000"
     cookie_secure: bool = False  # true behind HTTPS
 
-    @field_validator("rate_limit")
+    @field_validator("rate_limit", "chat_rate_limit")
     @classmethod
     def _rate(cls, v: str) -> str:
         if v != "off" and not re.fullmatch(rf"[1-9]\d*/({'|'.join(_PERIODS)})", v):
-            raise ValueError("rate_limit must look like '5/hour' (minute, hour, day) or be 'off'")
+            raise ValueError("a rate limit must look like '5/hour' (minute, hour, day) or be 'off'")
         return v
 
     @property
     def rate(self) -> tuple[int, int] | None:
         """(uploads, seconds), or None when off."""
-        if self.rate_limit == "off":
-            return None
-        n, period = self.rate_limit.split("/")
-        return int(n), _PERIODS[period]
+        return _parse_rate(self.rate_limit)
+
+    @property
+    def chat_rate(self) -> tuple[int, int] | None:
+        """(messages, seconds), or None when off."""
+        return _parse_rate(self.chat_rate_limit)
 
     @property
     def max_upload_bytes(self) -> int:

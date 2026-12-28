@@ -19,6 +19,7 @@ ERRORS: dict[ErrorCode, tuple[int, str]] = {
     "INVALID_PARAMS": (422, "One of the settings is not valid."),
     "RATE_LIMITED": (429, "Too many uploads. Please try again later."),
     "QUEUE_UNAVAILABLE": (503, "The service is not available right now. Please try again soon."),
+    "CHAT_UNAVAILABLE": (503, "The assistant did not answer. Please try again in a moment."),
     "INTERNAL": (500, "Something went wrong on our side. Please try again."),
 }
 

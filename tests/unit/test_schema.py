@@ -11,6 +11,8 @@ from tartal.schema import (
     STANDARD_TUNING,
     ArrangeOptions,
     ArrangeRequest,
+    ChatReply,
+    ChatRequest,
     ErrorResponse,
     HandProfile,
     Health,
@@ -33,6 +35,8 @@ from tartal.schema import (
         (JobStatus, "job_status.example.json"),
         (ErrorResponse, "error.example.json"),
         (Health, "health.example.json"),
+        (ChatRequest, "chat_request.example.json"),
+        (ChatReply, "chat_reply.example.json"),
     ],
 )
 def test_round_trip(model, fixture, load_fixture):

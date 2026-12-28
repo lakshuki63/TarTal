@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { exportUrl, getTab, tabQuery, type TabParams, type TabResponse } from "@/lib/api";
+import { useEffect, useMemo, useState } from "react";
+import {
+  exportUrl,
+  getHealth,
+  getTab,
+  tabQuery,
+  type SongParams,
+  type TabResponse,
+} from "@/lib/api";
+import { partNotes, withoutPartLevels } from "@/lib/chat";
 import { playerNotes } from "@/lib/copy";
 import { GUITARS, saveProfile, useProfile } from "@/lib/profile";
+import { ChatBox } from "./ChatBox";
 import { HandFields } from "./HandFields";
 import { LevelPicker } from "./LevelPicker";
 import { TabViewer } from "./TabViewer";
@@ -16,24 +25,49 @@ export function SongView({ id }: { id: string }) {
   // Trying every capo takes seconds on a long song and one capo well under a second or two. So the
   // first tab searches, and its capo is then kept while the level and hand change.
   const [capo, setCapo] = useState<"auto" | number>("auto");
+  // Only the chat sets these two.
+  const [texture, setTexture] = useState("auto");
+  const [parts, setParts] = useState<SongParams["parts"]>({});
+  const [chat, setChat] = useState(false); // the server has an assistant
+  const [asking, setAsking] = useState(false); // it is choosing settings, so they are locked
   const [shown, setShown] = useState<{ query: string; data: TabResponse } | null>(null);
   const [failed, setFailed] = useState<{ query: string; message: string } | null>(null);
 
   const { level, span, guitar } = profile;
   const scale = GUITARS[guitar].scale;
-  const params: TabParams = { level, span, scale, capo };
+  const params = useMemo<SongParams>(
+    () => ({ level, span, scale, capo, texture, parts }),
+    [level, span, scale, capo, texture, parts],
+  );
   const query = tabQuery(params);
   const busy = shown?.query !== query && failed?.query !== query;
+
+  useEffect(() => {
+    const stop = new AbortController();
+    getHealth(stop.signal).then(
+      (h) => setChat(h.chat),
+      () => {}, // no chat box; the tab has its own error message
+    );
+    return () => stop.abort();
+  }, []);
+
+  /** New settings from the chat, or the old ones back. `data` is their tab, if it is here. */
+  function apply(next: SongParams, data?: TabResponse) {
+    if (data) setShown({ query: tabQuery(next), data });
+    saveProfile({ level: next.level, span: next.span });
+    setCapo(next.capo);
+    setTexture(next.texture);
+    setParts(next.parts);
+  }
 
   useEffect(() => {
     if (!busy) return;
     const stop = new AbortController();
     const timer = setTimeout(async () => {
-      const asked: TabParams = { level, span, scale, capo };
       try {
-        const data = await getTab(id, asked, stop.signal);
+        const data = await getTab(id, params, stop.signal);
         if (stop.signal.aborted) return;
-        setShown({ query: tabQuery({ ...asked, capo: data.tab.capo }), data });
+        setShown({ query: tabQuery({ ...params, capo: data.tab.capo }), data });
         setCapo(data.tab.capo);
         setFailed(null);
       } catch (e) {
@@ -45,7 +79,7 @@ export function SongView({ id }: { id: string }) {
       clearTimeout(timer);
       stop.abort();
     };
-  }, [id, level, span, scale, capo, query, busy]);
+  }, [id, params, query, busy]);
 
   const tab = shown?.data.tab;
   const notes = playerNotes(tab?.warnings ?? []);
@@ -55,9 +89,35 @@ export function SongView({ id }: { id: string }) {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
       {/* On a phone the tab comes between the two boxes; on a wide screen they share a column. */}
-      <div className="contents lg:sticky lg:top-4 lg:order-2 lg:block lg:space-y-4">
-        <section aria-label="Settings" className="space-y-5 rounded-lg bg-sheet p-5">
-          <LevelPicker level={level} onChange={(n) => saveProfile({ level: n })} />
+      <div className="contents lg:sticky lg:top-4 lg:order-2 lg:block lg:max-h-[calc(100dvh-2rem)] lg:space-y-4 lg:overflow-y-auto">
+        <fieldset
+          disabled={asking}
+          aria-label="Settings"
+          className="min-w-0 space-y-5 rounded-lg bg-sheet p-5"
+        >
+          <LevelPicker
+            level={level}
+            onChange={(n) => {
+              saveProfile({ level: n });
+              setParts(withoutPartLevels(parts));
+            }}
+          />
+          {Object.keys(parts).length > 0 && (
+            <div className="text-sm">
+              <ul className="space-y-1">
+                {partNotes(params).map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="link min-h-11 cursor-pointer"
+                onClick={() => setParts({})}
+              >
+                Play every part the same way
+              </button>
+            </div>
+          )}
           <details className="group border-t border-line pt-4">
             <summary className="cursor-pointer font-semibold">
               Hand, guitar and capo
@@ -91,7 +151,16 @@ export function SongView({ id }: { id: string }) {
               </div>
             </div>
           </details>
-        </section>
+        </fieldset>
+        {chat && (
+          <ChatBox
+            id={id}
+            params={params}
+            ready={!busy && shown?.query === query}
+            onBusy={setAsking}
+            onChange={apply}
+          />
+        )}
         {tab && (
           <section
             aria-label="About this tab"

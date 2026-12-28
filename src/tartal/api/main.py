@@ -25,6 +25,7 @@ from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from tartal import __version__
+from tartal.agent import agent, llm
 from tartal.arrange.arranger import arrange
 from tartal.listen.audio import UnsupportedAudio, probe_duration, sha256_file
 from tartal.listen.pipeline import ModelBackend, model_versions
@@ -32,14 +33,19 @@ from tartal.render.alphatex import render_alphatex
 from tartal.render.midi import render_midi
 from tartal.schema import (
     ArrangeOptions,
+    ChatParams,
+    ChatReply,
+    ChatRequest,
     HandProfile,
     Health,
     JobCreated,
     JobStatus,
     LeadSheet,
+    SectionOverride,
     TabIR,
     TabResponse,
 )
+from tartal.schema.api import SCALE_MM, SPAN_MM
 from tartal.schema.profile import Tala, Texture
 
 from . import tasks
@@ -50,8 +56,6 @@ from .security import UploadGuard, check_owner, cookie_name, error_response
 from .settings import Settings, get_settings
 from .storage import Storage, variant_key
 
-SPAN_MM = (60.0, 150.0)
-SCALE_MM = (540.0, 680.0)
 MEMO_SIZE = 128
 CHUNK = 1 << 20
 log = get_log()
@@ -104,6 +108,38 @@ class TabParams:
     texture: Annotated[Texture, Query()] = "auto"
     tala: Annotated[Tala | None, Query()] = None
     sections: Annotated[str | None, Query(description="comma-separated ids, e.g. P3,P4")] = None
+    parts: Annotated[
+        str | None,
+        Query(
+            max_length=4000,
+            description="parts that differ from the song, as id:level:texture with either left "
+            "empty, e.g. P3:2:,P4:2:melody",
+        ),
+    ] = None
+
+    @classmethod
+    def of(cls, p: ChatParams) -> TabParams:
+        parts = (f"{s}:{o.level or ''}:{o.texture or ''}" for s, o in p.parts.items())
+        return cls(
+            level=p.level,
+            span=p.span,
+            scale=p.scale,
+            capo=str(p.capo),
+            texture=p.texture,
+            parts=",".join(parts) or None,
+        )
+
+    def overrides(self) -> dict[str, SectionOverride]:
+        out = {}
+        for item in self.parts.split(",") if self.parts else ():
+            try:
+                section, level, texture = item.split(":")
+                out[section] = SectionOverride.model_validate(
+                    {"level": int(level) if level else None, "texture": texture or None}
+                )
+            except ValueError as e:  # pydantic's ValidationError is one too
+                raise ApiError("INVALID_PARAMS", "Not valid: parts.") from e
+        return out
 
     def profile(self, base: HandProfile) -> HandProfile:
         changes = {
@@ -118,6 +154,7 @@ class TabParams:
             capo="auto" if self.capo == "auto" else int(self.capo),
             texture=self.texture,
             sections=self.sections.split(",") if self.sections else None,
+            overrides=self.overrides(),
             use_lm=use_lm,
         )
 
@@ -132,7 +169,7 @@ def _arrange(
     if tala is not None and tala != ls.meter.tala:
         raise ApiError("INVALID_PARAMS", "The tala is chosen when the song is uploaded.")
     known = {s.id for s in ls.sections}
-    if options.sections is not None and not set(options.sections) <= known:
+    if not {*(options.sections or ()), *options.overrides} <= known:
         raise ApiError("INVALID_PARAMS", f"Unknown section. This song has {len(known)} sections.")
     t0 = time.perf_counter()
     try:
@@ -180,17 +217,30 @@ def ready_job(request: Request, job: Owned) -> Job:
 Ready = Annotated[Job, Depends(ready_job)]
 
 
+def make_llm(settings: Settings) -> llm.LLM | None:
+    """The configured language model; None = the chat is off."""
+    key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else None
+    if settings.llm == "ollama":
+        return llm.ollama(settings.llm_model or "qwen3:4b", settings.ollama_url)
+    if settings.llm == "claude" or (settings.llm == "auto" and key):
+        return llm.claude(settings.llm_model or "claude-opus-5-5", key or None)
+    return None
+
+
 def create_app(
     settings: Settings | None = None,
     store: JobStore | None = None,
     enqueue: Callable[[str], Any] | None = None,
+    model: llm.LLM | None = None,
 ) -> FastAPI:
     configure_logs()
     settings = settings or get_settings()
     store = store or tasks.get_store()
     enqueue = enqueue or tasks.listen_task
     storage = Storage(settings.api_dir)
+    model = model or make_llm(settings)
     memo = Memo()
+    chatty = model is not None
     one_at_a_time = anyio.CapacityLimiter(1)
 
     app = FastAPI(title="TarTal", version=__version__)
@@ -341,13 +391,49 @@ def create_app(
         headers = {"Content-Disposition": f'attachment; filename="{name}"'}
         return Response(data, media_type=media, headers=headers)
 
+    @app.post("/api/jobs/{job_id}/chat")
+    async def chat(job: Ready, body: ChatRequest) -> ChatReply:
+        if model is None:
+            raise ApiError("CHAT_UNAVAILABLE", "The assistant is not set up on this server.")
+        rate = settings.chat_rate
+        if rate and not await anyio.to_thread.run_sync(store.allow_chat, job.id, *rate):
+            raise ApiError("RATE_LIMITED", "You have sent a lot of messages. Try again later.")
+        # A local model shares the GPU with Listen.
+        busy = settings.llm == "ollama" and bool(await anyio.to_thread.run_sync(store.running_ids))
+        if busy:
+            raise ApiError("CHAT_UNAVAILABLE", "A song is being analysed. Try again after it.")
+        t0 = time.perf_counter()
+        ls = await anyio.to_thread.run_sync(get_leadsheet, job)
+
+        async def tab_for(p: ChatParams) -> TabIR:
+            return (await arranged(job, TabParams.of(p))).tab
+
+        try:
+            out = await agent.chat(
+                model, body.message, body.history, ls, body.current_params, tab_for
+            )
+        except llm.LLMError as e:
+            log.warning("chat_failed", job_id=job.id, error=str(e))
+            raise ApiError("CHAT_UNAVAILABLE") from e
+        log.info(
+            "chat",
+            job_id=job.id,
+            tools=out.tools,
+            changed=out.params is not None,
+            ms=round(1000 * (time.perf_counter() - t0)),
+        )
+        if out.params is None:
+            return ChatReply(reply=out.reply)
+        new = await arranged(job, TabParams.of(out.params))
+        return ChatReply(reply=out.reply, new_params=out.params, tab=new.tab, alphatex=new.alphatex)
+
     @app.get("/api/health")
     def health() -> Health:
         try:
             ready = store.worker_ready()
         except RedisError:
-            return Health(ok=False, version=__version__, models_loaded=False)
-        return Health(ok=True, version=__version__, models_loaded=ready)
+            return Health(ok=False, version=__version__, models_loaded=False, chat=chatty)
+        return Health(ok=True, version=__version__, models_loaded=ready, chat=chatty)
 
     return app
 

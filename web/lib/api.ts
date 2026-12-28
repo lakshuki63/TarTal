@@ -17,7 +17,16 @@ export type Tab = {
 export type TabResponse = { tab: Tab; alphatex: string };
 
 export type Tala = "dadra" | "rupak" | "keherwa" | "teentaal";
-export type TabParams = { level: number; span: number; scale: number; capo: "auto" | number };
+/** Settings of one part where they differ from the rest of the song. */
+export type PartParams = { level: number | null; texture: string | null };
+export type SongParams = {
+  level: number;
+  span: number;
+  scale: number;
+  capo: "auto" | number;
+  texture: string;
+  parts: Record<string, PartParams>;
+};
 
 export const MAX_UPLOAD_MB = 20;
 
@@ -45,41 +54,69 @@ export function toApiError(body: string): ApiError {
   return new ApiError("UNREACHABLE", UNREACHABLE);
 }
 
-async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+async function getJson<T>(url: string, init: RequestInit = {}): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(url, { signal, cache: "no-store" });
+    r = await fetch(url, { cache: "no-store", ...init });
   } catch (e) {
-    if (signal?.aborted) throw e;
+    if (init.signal?.aborted) throw e;
     throw new ApiError("UNREACHABLE", UNREACHABLE);
   }
   if (!r.ok) throw toApiError(await r.text());
   return (await r.json()) as T;
 }
 
-export function getHealth(signal?: AbortSignal): Promise<{ ok: boolean; models_loaded: boolean }> {
-  return getJson("/api/health", signal);
+export type Health = { ok: boolean; models_loaded: boolean; chat: boolean };
+
+export function getHealth(signal?: AbortSignal): Promise<Health> {
+  return getJson("/api/health", { signal });
 }
 
 export function getJob(id: string, signal?: AbortSignal): Promise<JobStatus> {
-  return getJson(`/api/jobs/${encodeURIComponent(id)}`, signal);
+  return getJson(`/api/jobs/${encodeURIComponent(id)}`, { signal });
 }
 
-export function tabQuery(p: TabParams): string {
-  return new URLSearchParams({
+export function tabQuery(p: SongParams): string {
+  const q = new URLSearchParams({
     level: String(p.level),
     span: String(p.span),
     scale: String(p.scale),
     capo: String(p.capo),
-  }).toString();
+  });
+  if (p.texture !== "auto") q.set("texture", p.texture);
+  const parts = Object.entries(p.parts).map(
+    ([id, own]) => `${id}:${own.level ?? ""}:${own.texture ?? ""}`,
+  );
+  if (parts.length) q.set("parts", parts.join(","));
+  return q.toString();
 }
 
-export function getTab(id: string, p: TabParams, signal?: AbortSignal): Promise<TabResponse> {
-  return getJson(`/api/jobs/${encodeURIComponent(id)}/tab?${tabQuery(p)}`, signal);
+export function getTab(id: string, p: SongParams, signal?: AbortSignal): Promise<TabResponse> {
+  return getJson(`/api/jobs/${encodeURIComponent(id)}/tab?${tabQuery(p)}`, { signal });
 }
 
-export function exportUrl(id: string, p: TabParams, fmt: "midi" | "alphatex"): string {
+export function exportUrl(id: string, p: SongParams, fmt: "midi" | "alphatex"): string {
   return `/api/jobs/${encodeURIComponent(id)}/export?${tabQuery(p)}&fmt=${fmt}`;
+}
+
+export type ChatReply = {
+  reply: string;
+  new_params: SongParams | null; // null = the tab stays as it is
+  tab: Tab | null;
+  alphatex: string | null;
+};
+
+export function sendChat(
+  id: string,
+  message: string,
+  current_params: SongParams,
+  history: { message: string; reply: string }[],
+): Promise<ChatReply> {
+  return getJson(`/api/jobs/${encodeURIComponent(id)}/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, current_params, history }),
+  });
 }
 
 export type Upload = {

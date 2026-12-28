@@ -33,7 +33,8 @@ Versions are the ones in `uv.lock` as of stage 1 (12 Dec 2026).
 | soxr (python-soxr; libsoxr LGPL-2.1) | LGPL-2.1+ | Yes, as a dynamically linked library |
 | onnxruntime | MIT | Yes |
 | tqdm | MIT / MPL-2.0 | Yes |
-| fastapi, huey, redis, pydantic-settings | MIT | Yes |
+| fastapi, huey, redis, pydantic-settings, anthropic | MIT | Yes |
+| httpx2 | BSD-3-Clause | Yes |
 | uvicorn | BSD-3-Clause | Yes |
 | python-multipart | Apache-2.0 | Yes |
 | structlog | MIT OR Apache-2.0 | Yes |
@@ -47,6 +48,7 @@ Every Python package that `uv.lock` can put into the API or worker image, includ
 |---|---|---|
 | annotated-doc | MIT |  |
 | annotated-types | MIT |  |
+| anthropic | MIT |  |
 | anyio | MIT |  |
 | async-timeout | Apache-2.0 |  |
 | audioread | MIT |  |
@@ -61,6 +63,7 @@ Every Python package that `uv.lock` can put into the API or worker image, includ
 | colorama | BSD-3-Clause | Windows only |
 | decorator | BSD-2-Clause |  |
 | demucs | MIT | weights: see "Pretrained models" |
+| docstring-parser | MIT |  |
 | dora-search | MIT |  |
 | einops | MIT |  |
 | fastapi | MIT |  |
@@ -68,10 +71,13 @@ Every Python package that `uv.lock` can put into the API or worker image, includ
 | flatbuffers | Apache-2.0 |  |
 | fsspec | BSD-3-Clause |  |
 | h11 | MIT |  |
+| httpcore2 | BSD-3-Clause |  |
+| httpx2 | BSD-3-Clause |  |
 | huey | MIT |  |
 | idna | BSD-3-Clause |  |
 | importlib-resources | Apache-2.0 |  |
 | jinja2 | BSD-3-Clause |  |
+| jiter | MIT |  |
 | joblib | BSD-3-Clause |  |
 | julius | MIT |  |
 | lameenc | LGPL-3.0-or-later | Demucs dependency (MP3 writer, never called by us); unmodified extension module |
@@ -129,6 +135,7 @@ Every Python package that `uv.lock` can put into the API or worker image, includ
 | setuptools | MIT |  |
 | shellingham | ISC |  |
 | six | MIT |  |
+| sniffio | MIT OR Apache-2.0 |  |
 | soundfile | BSD-3-Clause (bundles libsndfile, LGPL-2.1) |  |
 | soxr | LGPL-2.1-or-later | unmodified, dynamically linked |
 | starlette | BSD-3-Clause |  |
@@ -141,6 +148,7 @@ Every Python package that `uv.lock` can put into the API or worker image, includ
 | tqdm | MPL-2.0 AND MIT | unmodified |
 | treetable | Unlicense |  |
 | triton | MIT | GPU worker image only |
+| truststore | MIT |  |
 | typer | MIT |  |
 | typing-extensions | PSF-2.0 |  |
 | typing-inspection | MIT |  |
